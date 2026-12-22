@@ -23,6 +23,8 @@
     <entry name="EraserSize" type="Int">
       <default>30</default>
     </entry>
+    <entry name="RecentColors" type="StringList">
+    </entry>
   </group>
   <group name="AutoSave">
     <entry name="Delay" type="Int">

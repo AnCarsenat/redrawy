@@ -5,7 +5,8 @@
 #pragma once
 
 #include "colorwidgetbase.hpp"
-class StrokeColorWidget : public ColorWidgetBase
+#include "libdrawywidgets_private_export.h"
+class LIBDRAWYWIDGETS_TESTS_EXPORT StrokeColorWidget : public ColorWidgetBase
 {
     Q_OBJECT
 public:
