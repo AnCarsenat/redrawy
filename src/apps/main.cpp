@@ -33,7 +33,7 @@ int main(int argc, char *argv[])
 {
     KIconTheme::initTheme();
     QApplication a{argc, argv};
-    a.setDesktopFileName(u"org.kde.drawy"_s);
+    a.setDesktopFileName(u"io.github.ancarsenat.redrawy"_s);
     a.setWindowIcon(QIcon(u":/drawy/drawy.svg"_s));
 
     KStyleManager::initStyle();
@@ -43,11 +43,15 @@ int main(int argc, char *argv[])
     KAboutData aboutData = KAboutData::fromAppStreamForApplication();
     aboutData.setCopyrightStatement(i18nc("Copyright text, keep the © symbol and the en dash for the year range", "© 2025–%1 Drawy authors", u"2026"_s));
     aboutData.setVersion(DRAWY_VERSION);
-    aboutData.setComponentName(u"drawy"_s);
+    aboutData.setComponentName(u"redrawy"_s);
 #else
     KAboutData aboutData = AboutData();
 #endif
-    aboutData.addAuthor(i18nc("@info:credit", "Prayag Jain"), i18n("Maintainer"), u"prayagjain2@gmail.com"_s);
+    aboutData.setHomepage(u"https://github.com/AnCarsenat/redrawy"_s);
+    aboutData.setBugAddress("https://github.com/AnCarsenat/redrawy/issues"_ba);
+    aboutData.setOtherText(i18n("Redrawy is a fork of Drawy by KDE. It is not made or supported by KDE."));
+    aboutData.addAuthor(i18nc("@info:credit", "AnCarsenat"), i18n("Maintainer of Redrawy"));
+    aboutData.addAuthor(i18nc("@info:credit", "Prayag Jain"), i18n("Maintainer of Drawy"), u"prayagjain2@gmail.com"_s);
     aboutData.addAuthor(i18nc("@info:credit", "Laurent Montel"), i18n("Developer"), u"montel@kde.org"_s);
     aboutData.addAuthor(i18nc("@info:credit", "Abdelhadi Wael"), i18n("GSoc 2026 developper (Improve text component)"), u"waelhadi380@gmail.com"_s);
     aboutData.addAuthor(i18nc("@info:credit", "Nikolay Kochulin"), i18n("Bug Fixing. Import/Export Files"), u"basiqueevangelist@yandex.ru"_s);

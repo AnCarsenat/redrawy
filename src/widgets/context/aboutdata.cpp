@@ -9,8 +9,8 @@
 #include <KLocalizedString>
 using namespace Qt::Literals::StringLiterals;
 AboutData::AboutData()
-    : KAboutData(u"drawy"_s,
-                 i18n("Drawy"),
+    : KAboutData(u"redrawy"_s,
+                 i18n("Redrawy"),
                  QStringLiteral(DRAWY_VERSION),
                  i18n("Your handy, infinite  brainstorming tool!"),
                  KAboutLicense::GPL_V3,
@@ -19,6 +19,6 @@ AboutData::AboutData()
                        "© 2025–%1 Drawy authors",
                        u"2026"_s))
 {
-    setProductName("drawy"_ba);
-    setOrganizationDomain("kde.org"_ba);
+    setProductName("redrawy"_ba);
+    setOrganizationDomain("ancarsenat.github.io"_ba);
 }

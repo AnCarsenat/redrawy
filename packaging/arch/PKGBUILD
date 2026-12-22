@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 AnCarsenat
+# SPDX-License-Identifier: CC0-1.0
+
+pkgname=redrawy
+pkgver=1.2.0
+pkgrel=1
+pkgdesc='Infinite whiteboard for handwritten notes and math, a fork of Drawy'
+arch=('x86_64')
+url='https://github.com/AnCarsenat/redrawy'
+license=('GPL-3.0-or-later')
+depends=('glibc' 'kcolorscheme' 'kconfig' 'kconfigwidgets' 'kcoreaddons' 'kcrash' 'ki18n' 'kiconthemes'
+         'ktextaddons' 'kwidgetsaddons' 'kxmlgui' 'libgcc' 'libstdc++' 'qt6-base' 'sonnet'
+         'syntax-highlighting' 'zstd')
+makedepends=('extra-cmake-modules' 'git' 'ninja')
+# both packages install the same libraries, icons and file type
+conflicts=('drawy')
+source=("git+$url.git#tag=redrawy-$pkgver")
+sha256sums=('SKIP')
+
+build() {
+    cmake -B build -S "$pkgname" -G Ninja \
+        -DCMAKE_BUILD_TYPE=None \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DBUILD_TESTING=OFF
+    cmake --build build
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+}

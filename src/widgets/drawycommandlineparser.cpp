@@ -36,6 +36,9 @@ QString DrawyCommandLineParser::optionParserFromEnum(OptionParser e)
 #if HAVE_KUSERFEEDBACK
     case OptionParser::FeedBack:
         return u"feedback"_s;
+#else
+    case OptionParser::FeedBack:
+        break;
 #endif
     case OptionParser::SelfTest:
         return u"self-test"_s;

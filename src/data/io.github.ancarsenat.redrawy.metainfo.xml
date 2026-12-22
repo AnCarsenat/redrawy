@@ -1,34 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component type="desktop-application">
-  <id>org.kde.drawy</id>
-  <name>Drawy</name>
-  <name xml:lang="ar">السبورة</name>
-  <name xml:lang="ca">Drawy</name>
-  <name xml:lang="ca-valencia">Drawy</name>
-  <name xml:lang="cs">Drawy</name>
-  <name xml:lang="de">Drawy</name>
-  <name xml:lang="es">Drawy</name>
-  <name xml:lang="eu">Drawy</name>
-  <name xml:lang="fi">Drawy</name>
-  <name xml:lang="fr">Drawy</name>
-  <name xml:lang="he">Drawy</name>
-  <name xml:lang="hr">Drawy</name>
-  <name xml:lang="ia">Drawy</name>
-  <name xml:lang="is">Drawy</name>
-  <name xml:lang="it">Drawy</name>
-  <name xml:lang="ka">Drawy</name>
-  <name xml:lang="ko">Drawy</name>
-  <name xml:lang="lt">Drawy</name>
-  <name xml:lang="nb">Drawy</name>
-  <name xml:lang="nl">Drawy</name>
-  <name xml:lang="pt-BR">Drawy</name>
-  <name xml:lang="ru">Drawy</name>
-  <name xml:lang="sk">Drawy</name>
-  <name xml:lang="sl">Drawy</name>
-  <name xml:lang="tr">Drawy</name>
-  <name xml:lang="uk">Drawy</name>
-  <name xml:lang="zh-CN">Drawy</name>
-  <name xml:lang="zh-TW">Drawy</name>
+  <id>io.github.ancarsenat.redrawy</id>
+  <name>Redrawy</name>
   <summary>Your handy, infinite brainstorming tool</summary>
   <summary xml:lang="ar">أداة مفيدة غير محدودة لتبادل الأفكار</summary>
   <summary xml:lang="ca">La vostra eina pràctica, infinita i de pluja d'idees</summary>
@@ -58,9 +31,9 @@
   <summary xml:lang="uk">Ваша зручна, нескінченна програма для мозкових штурмів</summary>
   <summary xml:lang="zh-CN">您便捷、无限的头脑风暴工具</summary>
   <summary xml:lang="zh-TW">好用的無限畫布腦力激盪工具</summary>
-  <developer id="org.kde">
-    <name translate="no">KDE</name>
-    <url>https://kde.org</url>
+  <developer id="io.github.ancarsenat">
+    <name translate="no">AnCarsenat</name>
+    <url>https://github.com/AnCarsenat</url>
   </developer>
   <metadata_license>CC-BY-4.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
@@ -90,10 +63,10 @@
     <p xml:lang="zh-CN">Drawy可以让你在一个无限的白板上创建想法、图表和视觉笔记，并有一个顺畅和响应性的画布。 您可以在压力敏感的平板电脑支持下绘图，添加文本，插入图像， 并使用基本形状，例如长方形、椭圆、箭头和线条来清楚地组织您的内容。 您可以在需要时选择自己的色板并将工作导出为图像文件。 建立Drawy是为了保持轻量和快速，从而很容易在不受干扰的情况下收集想法和自由工作。</p>
     <p xml:lang="zh-TW">Drawy 讓您在無限白板上自由建立想法、流程圖、視覺筆記等等。Drawy 支援繪圖板與繪圖筆壓力，並提供多種元件，像是文字、影像，以及矩形、橢圓與圓形、箭頭、直線等等基礎形狀，幫助您整理您的內容。您可以選擇使用自己喜歡的配色方案，並在需要的時候隨時匯出成影像檔。Drawy 設計維持輕量且快速，幫助您專注在記錄想法上面而不被效能問題分心。</p>
   </description>
-  <url type="homepage">https://invent.kde.org/graphics/drawy</url>
-  <url type="bugtracker">https://bugs.kde.org/enter_bug.cgi?product=drawy</url>
-  <url type="vcs-browser">https://invent.kde.org/graphics/drawy</url>
-  <url type="contribute">https://community.kde.org/Get_Involved/</url>
+  <url type="homepage">https://github.com/AnCarsenat/redrawy</url>
+  <url type="bugtracker">https://github.com/AnCarsenat/redrawy/issues</url>
+  <url type="vcs-browser">https://github.com/AnCarsenat/redrawy</url>
+  <url type="contribute">https://github.com/AnCarsenat/redrawy/blob/main/CONTRIBUTING.md</url>
   <categories>
     <category>Graphics</category>
     <category>Education</category>
@@ -106,13 +79,12 @@
     <control>tablet</control>
     <control>touch</control>
   </supports>
-  <project_group>KDE</project_group>
   <content_rating type="oars-1.0"/>
   <provides>
-    <binary>drawy</binary>
+    <binary>redrawy</binary>
     <mediatype>application/x-drawy</mediatype>
   </provides>
-  <launchable type="desktop-id">org.kde.drawy.desktop</launchable>
+  <launchable type="desktop-id">io.github.ancarsenat.redrawy.desktop</launchable>
   <branding>
     <color type="primary" scheme_preference="light">#21C8FB</color>
     <color type="primary" scheme_preference="dark">#197CF1</color>
@@ -235,6 +207,19 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.2.0" date="2026-12-22">
+      <description>
+        <p>First version of Redrawy, a fork of KDE's Drawy. It is based on the development version after Drawy 1.1.0.</p>
+        <ul>
+          <li>Zoom by dragging while holding Ctrl+Space.</li>
+          <li>Rotate the canvas by dragging while holding Shift+Space.</li>
+          <li>Smooth zooming with touchpads and high resolution wheels.</li>
+          <li>Smoother small handwriting with tablet pens.</li>
+          <li>Erase while holding the secondary pen button (see the settings).</li>
+          <li>Recently used custom colors are remembered.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-04">
       <description>
         <p>Thanks to Abdelhadi Wael, text editing has been overhauled with rich text formatting (bold, italic, underline, strikethrough, font family, alignment, and lists), word wrapping, undo/redo, spell checking, HTML paste with clickable hyperlinks, and improved Input Method (IME) support.</p>

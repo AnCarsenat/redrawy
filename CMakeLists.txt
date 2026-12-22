@@ -4,7 +4,7 @@
 
 cmake_minimum_required(VERSION 3.27)
 
-set(DRAWY_VERSION "1.0.43")
+set(DRAWY_VERSION "1.2.0")
 project(drawy VERSION ${DRAWY_VERSION})
 
 set(DRAWY_LIB_VERSION "${DRAWY_VERSION}")
@@ -61,7 +61,11 @@ find_package(
         Sonnet
 )
 
-find_package(KF6UserFeedback ${KF_MIN_VERSION} CONFIG)
+# The feedback provider sends its data to KDE as Drawy, so don't use it in this fork
+option(ENABLE_KUSERFEEDBACK "Send telemetry to KDE" OFF)
+if(ENABLE_KUSERFEEDBACK)
+    find_package(KF6UserFeedback ${KF_MIN_VERSION} CONFIG)
+endif()
 set(HAVE_KUSERFEEDBACK ${KF6UserFeedback_FOUND})
 set_package_properties(
     KF6UserFeedback

@@ -1,41 +1,39 @@
-# Drawy
-Your handy, infinite brainstorming tool!
+# Redrawy
+An infinite whiteboard for handwritten notes and math, with better pen and zoom support.
 
-<img src="./assets/screenshot.png" style="width: 100%" />
+Redrawy is a fork of [Drawy](https://invent.kde.org/graphics/drawy) by Prayag Jain, Laurent Montel and the other Drawy authors. It is not made or supported by KDE. Please report its bugs [here](../../issues), not to KDE.
 
-Drawy is a lightweight infinite whiteboard built for simplicity and high performance. It includes core features expected from whiteboard tools, such as:
-1. Pressure-sensitive drawing with tablet support
-2. An infinite canvas
-3. Support for images, text, and basic shapes including rectangles, ellipses, arrows, and lines
-4. Exporting drawings as images
-5. Customizable color palette
-6. And many more!
+<img src="./assets/screenshot.png" style="width: 100%" alt="Drawy, which Redrawy is based on" />
 
-### Discuss
-If you wish to discuss anything regarding Drawy, you are welcome to join its Matrix room here: https://go.kde.org/matrix/#/#drawy:kde.org
+### Changes from Drawy
+* **Zoom like in Krita:** hold Ctrl+Space and drag up or down
+* **Rotate the canvas:** hold Shift+Space and drag, or use Ctrl+[ and Ctrl+]. Ctrl+' resets it.
+* **Smooth zoom** with touchpads and high resolution wheels
+* **Smoother small handwriting:** pen positions are not rounded to whole pixels
+* **Erase with the pen button:** set the secondary pen button to "Erase While Held" in the input settings
+* **Recent colors:** the last five custom colors stay in the property bar
+* No telemetry
 
-### Compiling from Source
-#### Using kde-builder
-Drawy can be built using [`kde-builder`](https://develop.kde.org/docs/getting-started/building/kde-builder-compile/)
+`.drawy` files work in both apps.
+
+### Install on Arch Linux
 ```
-kde-builder drawy
+git clone https://github.com/AnCarsenat/redrawy
+cd redrawy/packaging/arch
+makepkg -si
 ```
+The package replaces `drawy`, because both install the same libraries.
 
-#### Using cmake
-If you have all dependencies installed, you can use cmake to build it:
+### Build from source
 ```
-git clone https://invent.kde.org/graphics/drawy && cd drawy
+git clone https://github.com/AnCarsenat/redrawy && cd redrawy
 cmake --preset release
 cmake --build build-release
-./build-release/bin/drawy
+./build-release/bin/redrawy
 ```
 
-#### Using ASAN
-You may use the `sanitizers.supp` file.
-For example: `LSAN_OPTIONS=suppressions=$PWD/sanitizers.supp drawy`
-
 ### Contributing
-Contributions are welcome. Please read the [contributing guide](CONTRIBUTING.md) before opening merge requests.
+Contributions are welcome. Please read the [contributing guide](CONTRIBUTING.md) before opening pull requests.
 
 #### AI Contributions
 AI-assisted contributions are welcome in this fork. Say that you used AI, and test what you submit. See the [contributing guide](CONTRIBUTING.md#ai-contributions).

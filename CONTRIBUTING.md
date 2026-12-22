@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: 2025 None
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
-# Contributing to Drawy
+# Contributing to Redrawy
 Thank you for taking the time to contribute. All contributions are valued, and we welcome ideas, fixes, improvements, and discussions. This guide explains how to participate effectively and respectfully.
 
 If you enjoy the project but cannot contribute code, you can still support it:
@@ -19,7 +19,7 @@ If you enjoy the project but cannot contribute code, you can still support it:
 * [Suggesting Enhancements](#suggesting-enhancements)
 * [Your First Code Contribution](#your-first-code-contribution)
 * [Improving the Documentation](#improving-the-documentation)
-* [Merge Requests](#merge-requests)
+* [Pull Requests](#pull-requests)
 * [AI Contributions](#ai-contributions)
 * [Style Guidelines](#style-guidelines)
 * [Commit Messages](#commit-messages)
@@ -55,7 +55,7 @@ To suggest one, open an [issue](../../issues) with a clear title. Explain the mo
 ## Improving the Documentation
 Documentation improvements are welcome. Update or extend documentation when you modify behavior or add new features.
 
-## Merge Requests
+## Pull Requests
 * Open an issue first for large changes. Small fixes can go straight to a pull request.
 * Ensure the project builds without warnings.
 * Add tests where appropriate.

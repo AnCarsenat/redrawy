@@ -24,6 +24,9 @@ set(appIcons)
 ecm_add_app_icon(appIcons ICONS "${DRAWY_ICONS}")
 target_sources(drawy PRIVATE ${appIcons})
 
+# the target keeps its name to make merging changes from Drawy easier
+set_target_properties(drawy PROPERTIES OUTPUT_NAME redrawy)
+
 install(
     TARGETS
         drawy

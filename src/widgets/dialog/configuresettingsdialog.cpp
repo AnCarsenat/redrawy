@@ -36,7 +36,7 @@ ConfigureSettingsDialog::ConfigureSettingsDialog(QWidget *parent)
     , mConfigureUserFeedBackWidget(new ConfigureUserFeedbackWidget(this))
 #endif
 {
-    setWindowTitle(i18nc("@title:window", "Configure Drawy"));
+    setWindowTitle(i18nc("@title:window", "Configure Redrawy"));
     setFaceType(KPageDialog::List);
 
     const QString generalPageName = i18n("General");
