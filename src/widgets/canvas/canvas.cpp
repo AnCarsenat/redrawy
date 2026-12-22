@@ -8,6 +8,7 @@
 #include <QResizeEvent>
 #include <QScreen>
 #include <QShowEvent>
+#include <cmath>
 
 Canvas::Canvas(QWidget *parent)
     : QWidget{parent}
@@ -67,6 +68,7 @@ void Canvas::paintCanvas(const std::function<void(QPainter &)> &paintFunc)
 {
     QPainter painter{m_canvas.get()};
     painter.setRenderHints(QPainter::SmoothPixmapTransform | QPainter::Antialiasing);
+    painter.translate(m_viewMargin);
 
     paintFunc(painter);
 }
@@ -75,6 +77,7 @@ void Canvas::paintOverlay(const std::function<void(QPainter &)> &paintFunc)
 {
     QPainter painter{m_overlay.get()};
     painter.setRenderHints(QPainter::SmoothPixmapTransform | QPainter::Antialiasing);
+    painter.translate(m_viewMargin);
 
     paintFunc(painter);
 
@@ -108,18 +111,84 @@ QSize Canvas::dimensions() const
     return size() * m_scale;
 }
 
+QRect Canvas::viewRect() const
+{
+    return {-m_viewMargin, dimensions() + QSize{m_viewMargin.x(), m_viewMargin.y()} * 2};
+}
+
+qreal Canvas::rotation() const
+{
+    return m_rotation;
+}
+
+void Canvas::setRotation(const qreal degrees)
+{
+    constexpr qreal fullTurn{360.0};
+    const qreal oldRotation{m_rotation};
+
+    m_rotation = std::remainder(degrees, fullTurn);
+    if (qFuzzyIsNull(m_rotation)) {
+        m_rotation = 0.0;
+    }
+
+    // The margin doesn't depend on the angle, so nothing has to be rendered
+    // again when only the angle changes
+    if ((oldRotation == 0.0) != (m_rotation == 0.0)) {
+        resize();
+        Q_EMIT resizeEventCalled();
+    }
+
+    update();
+}
+
+QTransform Canvas::viewToWidgetTransform() const
+{
+    if (m_rotation == 0.0) {
+        return {};
+    }
+
+    // use a whole device pixel as the center to keep quarter turns sharp
+    const QSize viewSize{dimensions()};
+    const QPointF center{QPointF{QPoint{viewSize.width() / 2, viewSize.height() / 2}} / m_scale};
+
+    return QTransform::fromTranslate(center.x(), center.y()).rotate(m_rotation).translate(-center.x(), -center.y());
+}
+
+QPoint Canvas::mapToView(const QPoint &widgetPos) const
+{
+    return mapToView(QPointF{widgetPos}).toPoint();
+}
+
+QPointF Canvas::mapToView(const QPointF &widgetPos) const
+{
+    return viewToWidgetTransform().inverted().map(widgetPos);
+}
+
+QPoint Canvas::mapDeltaToView(const QPoint &widgetDelta) const
+{
+    return QTransform{}.rotate(-m_rotation).map(QPointF{widgetDelta}).toPoint();
+}
+
 // PROTECTED
 void Canvas::paintEvent([[maybe_unused]] QPaintEvent *event)
 {
     QPainter painter{this};
+
+    if (m_rotation != 0.0) {
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.setTransform(viewToWidgetTransform());
+    }
+
     painter.scale(1.0 / m_scale, 1.0 / m_scale);
 
     if (m_canvas) {
-        painter.setClipRegion(m_canvas->rect());
-        painter.drawPixmap(0, 0, *m_canvas);
+        if (m_rotation == 0.0) {
+            painter.setClipRegion(m_canvas->rect());
+        }
+        painter.drawPixmap(-m_viewMargin, *m_canvas);
     }
     if (m_overlay) {
-        painter.drawPixmap(0, 0, *m_overlay);
+        painter.drawPixmap(-m_viewMargin, *m_overlay);
     }
 }
 
@@ -259,21 +328,33 @@ void Canvas::resize()
         return;
     }
 
-    const QSize oldSize{m_canvas->size()};
+    const QPoint oldMargin{m_viewMargin};
+    const QSize oldSize{m_canvas->size() - QSize{oldMargin.x(), oldMargin.y()} * 2};
     const QSize newSize{size() * m_scale};
+
+    if (m_rotation == 0.0) {
+        m_viewMargin = {};
+    } else {
+        // a square with the diagonal as its side covers the widget at every angle
+        const qreal diagonal{std::hypot(newSize.width(), newSize.height())};
+        m_viewMargin.setX(static_cast<int>(std::ceil((diagonal - newSize.width()) / 2)) + 1);
+        m_viewMargin.setY(static_cast<int>(std::ceil((diagonal - newSize.height()) / 2)) + 1);
+    }
+
     m_maxSize.setWidth(std::max(oldSize.width(), newSize.width()));
     m_maxSize.setHeight(std::max(oldSize.height(), newSize.height()));
 
-    std::unique_ptr<QPixmap> canvas{new QPixmap(m_maxSize)};
-    std::unique_ptr<QPixmap> overlay{new QPixmap(m_maxSize)};
+    const QSize pixmapSize{m_maxSize + QSize{m_viewMargin.x(), m_viewMargin.y()} * 2};
+    std::unique_ptr<QPixmap> canvas{new QPixmap(pixmapSize)};
+    std::unique_ptr<QPixmap> overlay{new QPixmap(pixmapSize)};
 
     canvas->fill(canvasBg());
     overlay->fill(overlayBg());
 
     QPainter canvasPainter{canvas.get()};
     QPainter overlayPainter{overlay.get()};
-    canvasPainter.drawPixmap(0, 0, *m_canvas);
-    overlayPainter.drawPixmap(0, 0, *m_overlay);
+    canvasPainter.drawPixmap(m_viewMargin - oldMargin, *m_canvas);
+    overlayPainter.drawPixmap(m_viewMargin - oldMargin, *m_overlay);
 
     m_canvas = std::move(canvas);
     m_overlay = std::move(overlay);

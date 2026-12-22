@@ -29,7 +29,8 @@ void Common::renderCanvas(ApplicationContext *context)
     canvas->setCanvasBg(canvas->canvasBg());
 
     const QPointF gridOffset{transformer.worldToGrid(offsetPos)};
-    const QRectF gridViewport{gridOffset, transformer.viewToGrid(canvas->dimensions())};
+    const QRect viewRect{canvas->viewRect()};
+    const QRectF gridViewport{gridOffset + viewRect.topLeft(), transformer.viewToGrid(viewRect.size())};
 
     const auto visibleCells{rendering.cacheGrid().queryCells(transformer.round(gridViewport))};
 

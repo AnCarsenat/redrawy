@@ -7,6 +7,7 @@
 #include "config-drawy.hpp"
 #include "item/itemutils.hpp"
 #include "jobs/loadjobutil.hpp"
+#include "libdrawywidgets_private_export.h"
 #include "tools/tool.hpp"
 #include <KStandardAction>
 #include <KStandardActions>
@@ -20,7 +21,7 @@
 class KActionCollection;
 
 class ApplicationContext;
-class ActionManager : public QObject
+class LIBDRAWYWIDGETS_TESTS_EXPORT ActionManager : public QObject
 {
     Q_OBJECT
 public:
@@ -63,6 +64,9 @@ public:
         NextPage,
         PreviousPage,
         ZenMode,
+        RotateCanvasLeft,
+        RotateCanvasRight,
+        ResetCanvasRotation,
     };
 
     Q_ENUM(Action)
@@ -90,6 +94,9 @@ private:
     void zoomIn();
     void zoomOut();
     void zoomReset();
+    void rotateCanvasLeft();
+    void rotateCanvasRight();
+    void resetCanvasRotation();
     void undo();
     void redo();
     void copy();

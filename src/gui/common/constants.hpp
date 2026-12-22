@@ -50,6 +50,9 @@ inline constexpr qreal zoomMultiplier{1.1}; // it's standard practice to multipl
 inline constexpr int zoomRenderWaitTime{250}; // milliseconds
 inline constexpr qreal zoomDragPixelsPerStep{15}; // distance to drag for one zoom step
 
+inline constexpr qreal canvasRotationStep{15.0}; // degrees
+inline constexpr qreal rotateDragDeadZone{5.0}; // px around the center where the direction of the cursor is too unstable to rotate
+
 inline constexpr int pageSwitcherWidth{100}; // in px
 inline constexpr int pagesPopupWidth{250}; // in px
 inline constexpr int pagesPopupMaxHeight{320}; // in px
