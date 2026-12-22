@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "libdrawywidgets_private_export.h"
 #include <QList>
 #include <QObject>
 #include <QPixmap>
@@ -23,7 +24,7 @@ class QTabletEvent;
 class QTimer;
 class QWheelEvent;
 
-class Controller : public QObject
+class LIBDRAWYWIDGETS_TESTS_EXPORT Controller : public QObject
 {
     Q_OBJECT
 
@@ -52,7 +53,7 @@ public:
 
 private:
     void renderZoom();
-    void zoomAt(const QPoint &pos, int delta);
+    void zoomAt(const QPoint &pos, qreal steps);
     ApplicationContext *const m_context;
     qint64 m_lastClickTime{};
     int m_clickCount{}; // for double/triple clicks
@@ -60,7 +61,7 @@ private:
     QTimer *const m_zoomTimer;
     QPixmap m_zoomPixmap{};
     QPointF m_zoomPixmapOffsetPos{};
-    int m_zoomDelta{0};
+    qreal m_zoomDelta{0.0};
 
     QList<std::shared_ptr<Item>> m_droppedItems;
 
@@ -73,5 +74,4 @@ private:
     Tool::Type m_stashedTool{Tool::Type::Eraser};
 
     bool m_zoomInProgress{false};
-    qreal m_pinchAccumulator{0.0};
 };

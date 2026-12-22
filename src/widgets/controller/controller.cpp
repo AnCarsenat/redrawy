@@ -434,7 +434,9 @@ void Controller::applicationStateChanged(const Qt::ApplicationState state)
 
 void Controller::renderZoom()
 {
-    if (m_zoomDelta == 0) {
+    // m_zoomDelta can be 0 here if the user zoomed in and back out again. We still
+    // have to finish the zoom in that case, otherwise input would stay blocked.
+    if (!m_zoomInProgress) {
         return;
     }
 
@@ -458,19 +460,21 @@ void Controller::renderZoom()
         &RenderingContext::canvasRendered,
         this,
         [this]() -> void {
-            m_zoomInProgress = false;
+            // don't end a newer zoom that started before this one was rendered
+            if (m_zoomPixmap.isNull()) {
+                m_zoomInProgress = false;
+            }
         },
         Qt::SingleShotConnection);
 
     m_zoomDelta = 0;
     m_zoomPixmap = QPixmap{};
     m_zoomPixmapOffsetPos = QPointF{0, 0};
-    m_pinchAccumulator = 0.0;
 }
 
-void Controller::zoomAt(const QPoint &pos, const int delta)
+void Controller::zoomAt(const QPoint &pos, const qreal steps)
 {
-    if (delta == 0) {
+    if (qFuzzyIsNull(steps)) {
         return;
     }
 
@@ -483,25 +487,21 @@ void Controller::zoomAt(const QPoint &pos, const int delta)
         canvas->setOverlayBg(canvas->overlayBg());
     }
 
+    const qreal baseZoomFactor{m_context->renderingContext()->zoomFactor()};
+    const qreal oldZoomFactor{std::pow(Common::zoomMultiplier, m_zoomDelta)};
+    const qreal targetZoomFactor{baseZoomFactor * std::pow(Common::zoomMultiplier, m_zoomDelta + steps)};
+    const qreal newZoomFactor{qBound(Common::zoomOutLimit, targetZoomFactor, Common::zoomInLimit) / baseZoomFactor};
+
+    if (qFuzzyCompare(oldZoomFactor, newZoomFactor)) {
+        return;
+    }
+
     if (m_zoomPixmap.isNull()) {
         m_zoomPixmap = canvas->canvasPixmap();
     }
 
-    const int curDelta{delta > 0 ? 1 : -1};
-    const qreal oldZoomFactor{std::pow(Common::zoomMultiplier, m_zoomDelta)};
-    const qreal newZoomFactor{std::pow(Common::zoomMultiplier, m_zoomDelta + curDelta)};
-    const qreal prevZoomFactor{m_context->renderingContext()->zoomFactor() * oldZoomFactor};
-
-    if (curDelta < 0 && prevZoomFactor - Common::zoomOutLimit <= 1e-9) {
-        return;
-    }
-
-    if (curDelta > 0 && Common::zoomInLimit - prevZoomFactor <= 1e-9) {
-        return;
-    }
-
-    m_zoomDelta += curDelta;
-    const QPointF &cursor{contextEvent->pos() / oldZoomFactor + m_zoomPixmapOffsetPos}; // converting to pixmap coordinates
+    m_zoomDelta = std::log(newZoomFactor) / std::log(Common::zoomMultiplier);
+    const QPointF cursor{QPointF{contextEvent->pos()} / oldZoomFactor + m_zoomPixmapOffsetPos}; // converting to pixmap coordinates
 
     // calculate new offset position based on cursor position
     m_zoomPixmapOffsetPos.setX(cursor.x() - (cursor.x() - m_zoomPixmapOffsetPos.x()) * oldZoomFactor / newZoomFactor);
@@ -530,8 +530,9 @@ void Controller::wheel(QWheelEvent *event)
     contextEvent->setModifiers(event->modifiers());
 
     if (event->modifiers() & Qt::ControlModifier) {
-        const int curDelta{event->angleDelta().y() > 0 ? 1 : -1};
-        zoomAt(event->position().toPoint(), curDelta);
+        // touchpads and high resolution wheels report fractions of a wheel step
+        const qreal steps{event->angleDelta().y() / static_cast<qreal>(QWheelEvent::DefaultDeltasPerStep)};
+        zoomAt(event->position().toPoint(), steps);
         return;
     }
 
@@ -570,20 +571,8 @@ void Controller::nativeGesture(QNativeGestureEvent *event)
         return;
     }
 
-    m_pinchAccumulator += event->value();
-
-    constexpr qreal pinchThreshold{0.05};
-    if (m_pinchAccumulator >= pinchThreshold) {
-        while (m_pinchAccumulator >= pinchThreshold) {
-            zoomAt(event->position().toPoint(), 1);
-            m_pinchAccumulator -= pinchThreshold;
-        }
-    } else if (m_pinchAccumulator <= -pinchThreshold) {
-        while (m_pinchAccumulator <= -pinchThreshold) {
-            zoomAt(event->position().toPoint(), -1);
-            m_pinchAccumulator += pinchThreshold;
-        }
-    }
+    constexpr qreal pinchValuePerStep{0.05};
+    zoomAt(event->position().toPoint(), event->value() / pinchValuePerStep);
 }
 
 #include "moc_controller.cpp"

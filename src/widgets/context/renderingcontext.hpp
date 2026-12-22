@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "libdrawywidgets_private_export.h"
 #include <QRect>
 #include <QTimer>
 #include <memory>
@@ -13,7 +14,7 @@ class ApplicationContext;
 class CacheGrid;
 class ItemCache;
 
-class RenderingContext : public QObject
+class LIBDRAWYWIDGETS_TESTS_EXPORT RenderingContext : public QObject
 {
     Q_OBJECT
 public:
