@@ -4,11 +4,13 @@
 
 #pragma once
 
+#include "libdrawywidgets_private_export.h"
 #include "propertywidget.hpp"
+#include <QList>
 class QButtonGroup;
 class QToolButton;
 
-class ColorWidgetBase : public PropertyWidget
+class LIBDRAWYWIDGETS_TESTS_EXPORT ColorWidgetBase : public PropertyWidget
 {
     Q_OBJECT
 public:
@@ -25,4 +27,9 @@ protected:
 
 private:
     void assignCurrentColor(const QColor &col);
+    void addRecentColor(const QColor &col);
+    void updateRecentColors();
+
+    QWidget *m_recentColorsWidget = nullptr;
+    QList<QToolButton *> m_recentColorButtons;
 };

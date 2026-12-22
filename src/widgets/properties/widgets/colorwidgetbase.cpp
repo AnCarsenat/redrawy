@@ -12,10 +12,13 @@
 #include <QColorDialog>
 #include <QHBoxLayout>
 #include <QToolButton>
+#include <QVBoxLayout>
 using namespace Qt::Literals::StringLiterals;
 
 namespace
 {
+constexpr qsizetype maxRecentColors{5};
+
 QList<QColor> paletteColors()
 {
     const bool isDark{UIContext::isDarkTheme()};
@@ -38,8 +41,12 @@ ColorWidgetBase::ColorWidgetBase(QWidget *parent)
 
 void ColorWidgetBase::initialize()
 {
-    auto layout{new QHBoxLayout{m_widget}};
+    auto mainLayout{new QVBoxLayout{m_widget}};
+    mainLayout->setContentsMargins({});
+
+    auto layout{new QHBoxLayout};
     layout->setContentsMargins({});
+    mainLayout->addLayout(layout);
     layout->setAlignment(Qt::AlignLeft);
 
     auto colorButtonHLayout = new QHBoxLayout;
@@ -73,11 +80,36 @@ void ColorWidgetBase::initialize()
         const QColor col = QColorDialog::getColor(m_currentColorButton->property("color-value").value<QColor>(), m_widget);
         if (col.isValid()) {
             assignCurrentColor(col);
+            addRecentColor(col);
             Q_EMIT changed(value());
         }
     });
 
     layout->addWidget(m_currentColorButton);
+
+    m_recentColorsWidget = new QWidget{m_widget};
+    m_recentColorsWidget->setObjectName(u"m_recentColorsWidget"_s);
+    auto recentColorsLayout{new QHBoxLayout{m_recentColorsWidget}};
+    recentColorsLayout->setContentsMargins({});
+    recentColorsLayout->setSpacing(0);
+    recentColorsLayout->setAlignment(Qt::AlignLeft);
+    mainLayout->addWidget(m_recentColorsWidget);
+
+    for (qsizetype pos = 0; pos < maxRecentColors; pos++) {
+        auto btn{new QToolButton{m_recentColorsWidget}};
+        btn->setToolTip(i18nc("@info:tooltip", "Recent Color"));
+        recentColorsLayout->addWidget(btn);
+        m_recentColorButtons.append(btn);
+
+        connect(btn, &QToolButton::clicked, this, [this, btn]() {
+            assignCurrentColor(btn->property("color-value").value<QColor>());
+            Q_EMIT changed(value());
+        });
+    }
+
+    updateRecentColors();
+    // the stroke and background widgets share the same recent colors
+    connect(DrawyGlobalConfig::self(), &DrawyGlobalConfig::configChanged, this, &ColorWidgetBase::updateRecentColors);
 
     connect(m_group, &QButtonGroup::idClicked, this, [this]() {
         const QColor selectedColor = m_group->checkedButton()->property("color-value").value<QColor>();
@@ -106,6 +138,40 @@ void ColorWidgetBase::updateWidget()
         btn->setStyleSheet(u"background-color: "_s + color.name());
         btn->setProperty("color-value", color);
     }
+}
+
+void ColorWidgetBase::addRecentColor(const QColor &col)
+{
+    if (paletteColors().contains(col)) {
+        return;
+    }
+
+    auto config{DrawyGlobalConfig::self()};
+    QStringList recentColors{config->recentColors()};
+    recentColors.removeAll(col.name());
+    recentColors.prepend(col.name());
+    recentColors.resize(qMin(recentColors.size(), maxRecentColors));
+
+    config->setRecentColors(recentColors);
+    config->save();
+}
+
+void ColorWidgetBase::updateRecentColors()
+{
+    const QStringList recentColors{DrawyGlobalConfig::self()->recentColors()};
+
+    for (qsizetype pos = 0; pos < m_recentColorButtons.size(); pos++) {
+        const auto btn{m_recentColorButtons[pos]};
+        const QColor color{pos < recentColors.size() ? QColor::fromString(recentColors[pos]) : QColor{}};
+
+        btn->setVisible(color.isValid());
+        if (color.isValid()) {
+            btn->setStyleSheet(u"background-color: "_s + color.name());
+            btn->setProperty("color-value", color);
+        }
+    }
+
+    m_recentColorsWidget->setVisible(!recentColors.isEmpty());
 }
 
 void ColorWidgetBase::assignCurrentColor(const QColor &col)
