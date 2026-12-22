@@ -45,7 +45,7 @@ void FreeformTool::mousePressed(ApplicationContext *context)
         m_currentItem->setProperty(Property::Type::Opacity, uiContext->propertyManager()->value(Property::Type::Opacity));
         m_currentItem->setProperty(Property::Type::StrokeStyle, uiContext->propertyManager()->value(Property::Type::StrokeStyle));
 
-        m_lastPoint = uiContext->appEvent()->pos();
+        m_lastPoint = uiContext->appEvent()->precisePos();
         m_itemList.clear();
 
         m_currentItem->addPoint(transformer.viewToWorld(m_lastPoint), uiContext->appEvent()->pressure());
@@ -64,7 +64,7 @@ void FreeformTool::mouseMoved(ApplicationContext *context)
         auto uiContext{context->uiContext()};
         CoordinateTransformer &transformer{spatialContext->coordinateTransformer()};
 
-        const QPointF curPoint{uiContext->appEvent()->pos()};
+        const QPointF curPoint{uiContext->appEvent()->precisePos()};
 
         // distance between the two points in the "view" coordinate system
         // const double dist{std::sqrt(std::pow(m_lastPoint.x() - curPoint.x(), 2) + std::pow(m_lastPoint.y() - curPoint.y(), 2))};

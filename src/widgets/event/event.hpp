@@ -4,15 +4,20 @@
 
 #pragma once
 
+#include "libdrawywidgets_private_export.h"
 #include <QInputMethodEvent>
 #include <QPoint>
+#include <QPointF>
 #include <QString>
 
-class Event
+class LIBDRAWYWIDGETS_TESTS_EXPORT Event
 {
 public:
     Event();
+    // position rounded to whole pixels
     const QPoint &pos() const;
+    // position with subpixel precision, as reported by tablets
+    [[nodiscard]] const QPointF &precisePos() const;
     [[nodiscard]] Qt::MouseButton button() const;
     [[nodiscard]] qreal pressure() const;
     [[nodiscard]] QString text() const;
@@ -24,7 +29,7 @@ public:
     [[nodiscard]] int key() const;
     [[nodiscard]] Qt::KeyboardModifiers modifiers() const;
 
-    void setPos(const QPoint &point, const qreal scale = 1.0);
+    void setPos(const QPointF &point, const qreal scale = 1.0);
     void setButton(Qt::MouseButton btn);
     void setPressure(qreal pressure);
     void setKey(int key);
@@ -36,6 +41,7 @@ public:
 private:
     Qt::MouseButton m_button{Qt::NoButton};
     QPoint m_pos;
+    QPointF m_precisePos;
     qreal m_pressure{1.0};
     QString m_text;
     QString m_preeditString;

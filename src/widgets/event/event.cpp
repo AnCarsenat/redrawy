@@ -6,9 +6,10 @@
 
 Event::Event() = default;
 
-void Event::setPos(const QPoint &point, const qreal scale)
+void Event::setPos(const QPointF &point, const qreal scale)
 {
-    m_pos = point * scale;
+    m_pos = point.toPoint() * scale;
+    m_precisePos = point * scale;
 }
 
 void Event::setButton(Qt::MouseButton btn)
@@ -24,6 +25,11 @@ void Event::setPressure(qreal pressure)
 qreal Event::pressure() const
 {
     return m_pressure;
+}
+
+const QPointF &Event::precisePos() const
+{
+    return m_precisePos;
 }
 
 const QPoint &Event::pos() const
