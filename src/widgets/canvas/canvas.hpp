@@ -4,15 +4,17 @@
 
 #pragma once
 
+#include "libdrawywidgets_private_export.h"
 #include <QColor>
 #include <QNativeGestureEvent>
 #include <QPixmap>
+#include <QTransform>
 #include <QWidget>
 #include <functional>
 #include <memory>
 class QPainter;
 
-class Canvas : public QWidget
+class LIBDRAWYWIDGETS_TESTS_EXPORT Canvas : public QWidget
 {
     Q_OBJECT
 
@@ -22,6 +24,21 @@ public:
 
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize dimensions() const;
+
+    // The part of the view covered by the pixmaps, in device pixels. It's the same as
+    // dimensions() unless the canvas is rotated, where it also covers the corners.
+    [[nodiscard]] QRect viewRect() const;
+
+    // Clockwise rotation in degrees, in the range [-180, 180]. Everything is painted in
+    // the unrotated "view", which is rotated around its center when it's shown.
+    [[nodiscard]] qreal rotation() const;
+    void setRotation(qreal degrees);
+
+    // Convert between positions in the widget and in the unrotated view (both in logical pixels)
+    [[nodiscard]] QTransform viewToWidgetTransform() const;
+    [[nodiscard]] QPoint mapToView(const QPoint &widgetPos) const;
+    // Same, but for distances
+    [[nodiscard]] QPoint mapDeltaToView(const QPoint &widgetDelta) const;
 
     [[nodiscard]] QColor canvasBg() const;
     [[nodiscard]] QColor overlayBg() const;
@@ -88,6 +105,9 @@ private:
 
     QSize m_sizeHint{500, 500};
     QSize m_maxSize;
+
+    qreal m_rotation{0.0};
+    QPoint m_viewMargin{}; // position of the view's origin in the pixmaps
 
     bool m_isOverlayDirty{false};
 

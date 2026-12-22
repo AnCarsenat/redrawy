@@ -194,6 +194,25 @@ ActionManager::ActionManager(KActionCollection *actionCollection, ApplicationCon
     createAction(Action::ZenMode, i18nc("@action", "Toggle Zen Mode"), {QKeySequence(QKeyCombination(Qt::ALT, Qt::Key_Z))}, this, &ActionManager::slotZenMode)
         ->setIcon(QIcon::fromTheme(u"view-hidden"_s));
 
+    createAction(Action::RotateCanvasLeft,
+                 i18nc("@action", "Rotate Canvas Left"),
+                 {QKeySequence(QKeyCombination(Qt::CTRL, Qt::Key_BracketLeft))},
+                 this,
+                 &ActionManager::rotateCanvasLeft)
+        ->setIcon(QIcon::fromTheme(u"object-rotate-left"_s));
+    createAction(Action::RotateCanvasRight,
+                 i18nc("@action", "Rotate Canvas Right"),
+                 {QKeySequence(QKeyCombination(Qt::CTRL, Qt::Key_BracketRight))},
+                 this,
+                 &ActionManager::rotateCanvasRight)
+        ->setIcon(QIcon::fromTheme(u"object-rotate-right"_s));
+    createAction(Action::ResetCanvasRotation,
+                 i18nc("@action", "Reset Canvas Rotation"),
+                 {QKeySequence(QKeyCombination(Qt::CTRL, Qt::Key_Apostrophe))},
+                 this,
+                 &ActionManager::resetCanvasRotation)
+        ->setIcon(QIcon::fromTheme(u"transform-rotate"_s));
+
     createAction(Action::Debug, i18nc("@action", "Debug"), {}, this, &ActionManager::slotDebug);
 #if HAVE_WHATSNEWSNGSUPPORT
     createAction(Action::WhatsNew, i18nc("@action", "What's new"), {}, this, &ActionManager::slotShowWhatsNew);
@@ -317,6 +336,12 @@ QString ActionManager::actionName(Action type) const
         return u"previous_page"_s;
     case Action::ZenMode:
         return u"zen_mode"_s;
+    case Action::RotateCanvasLeft:
+        return u"rotate_canvas_left"_s;
+    case Action::RotateCanvasRight:
+        return u"rotate_canvas_right"_s;
+    case Action::ResetCanvasRotation:
+        return u"reset_canvas_rotation"_s;
     }
     Q_UNREACHABLE();
     return u""_s;
@@ -468,6 +493,23 @@ void ActionManager::zoomOut()
 void ActionManager::zoomReset()
 {
     m_context->renderingContext()->updateZoomFactor(1);
+}
+
+void ActionManager::rotateCanvasLeft()
+{
+    auto renderingContext{m_context->renderingContext()};
+    renderingContext->setCanvasRotation(renderingContext->canvas()->rotation() - Common::canvasRotationStep);
+}
+
+void ActionManager::rotateCanvasRight()
+{
+    auto renderingContext{m_context->renderingContext()};
+    renderingContext->setCanvasRotation(renderingContext->canvas()->rotation() + Common::canvasRotationStep);
+}
+
+void ActionManager::resetCanvasRotation()
+{
+    m_context->renderingContext()->setCanvasRotation(0.0);
 }
 
 void ActionManager::switchToTool(Tool::Type type)

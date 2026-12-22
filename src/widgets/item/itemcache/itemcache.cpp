@@ -48,7 +48,7 @@ void ItemCache::drawCached(QPainter &painter, const std::shared_ptr<Item> &item,
         const QSizeF maxCellSize{Common::maxItemCacheCellSize.toSizeF()};
 
         const QPointF worldOffset{mApplicationContext->spatialContext()->offsetPos()};
-        const QRectF worldViewport(worldOffset, transformer.viewToWorld(canvas->dimensions()));
+        const QRectF worldViewport(worldOffset, transformer.viewToWorld(canvas->viewRect().size()));
         const QRectF gridViewport{transformer.worldToGrid(worldViewport)};
 
         const int rows{static_cast<int>(qCeil(gridViewport.width() / maxCellSize.width())) + 1};

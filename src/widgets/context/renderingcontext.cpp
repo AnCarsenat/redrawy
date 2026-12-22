@@ -4,6 +4,8 @@
 
 #include "renderingcontext.hpp"
 
+#include <QGuiApplication>
+#include <QInputMethod>
 #include <QScreen>
 #include <cmath>
 
@@ -13,10 +15,12 @@
 #include "common/renderitems.hpp"
 #include "coordinatetransformer.hpp"
 #include "data-structures/cachegrid.hpp"
+#include "event/event.hpp"
 #include "item/itemcache/itemcache.hpp"
 #include "page/page.hpp"
 #include "page/pagemanager.hpp"
 #include "spatialcontext.hpp"
+#include "uicontext.hpp"
 
 #include "drawy_debug.h"
 
@@ -145,6 +149,19 @@ void RenderingContext::setZoomFactor(qreal newValue)
     Q_EMIT zoomFactorChanged(newZoomFactor);
 }
 
+void RenderingContext::setCanvasRotation(const qreal degrees)
+{
+    // the cursor stays at the same place in the widget, but not in the view
+    auto contextEvent{m_applicationContext->uiContext()->appEvent()};
+    const QPointF viewPos{QPointF{contextEvent->pos()} / m_canvas->scale()};
+    const QPoint widgetPos{m_canvas->viewToWidgetTransform().map(viewPos).toPoint()};
+
+    m_canvas->setRotation(degrees);
+    contextEvent->setPos(m_canvas->mapToView(widgetPos), m_canvas->scale());
+
+    QGuiApplication::inputMethod()->update(Qt::ImQueryInput);
+}
+
 int RenderingContext::fps() const
 {
     const QScreen *screen{m_canvas->screen()};
@@ -158,8 +175,8 @@ int RenderingContext::fps() const
 void RenderingContext::canvasResized()
 {
     const QSize &cellSize{cacheGrid().cellSize()};
-    const int width{m_canvas->dimensions().width()};
-    const int height{m_canvas->dimensions().height()};
+    const int width{m_canvas->viewRect().width()};
+    const int height{m_canvas->viewRect().height()};
     const int cellW{cellSize.width()};
     const int cellH{cellSize.height()};
     const int rows{static_cast<int>(std::ceil(height / static_cast<double>(cellH)) + 1)};
@@ -193,6 +210,7 @@ void RenderingContext::markForUpdate(const QRect &region)
 void RenderingContext::reset()
 {
     setZoomFactor(1.0);
+    setCanvasRotation(0.0);
     cacheGrid().markAllDirty();
     itemCache().clear();
 }

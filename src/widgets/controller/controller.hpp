@@ -53,7 +53,9 @@ public:
 
 private:
     void renderZoom();
+    // pos is relative to the canvas widget
     void zoomAt(const QPoint &pos, qreal steps);
+    void rotateDragTo(const QPointF &pos);
     ApplicationContext *const m_context;
     qint64 m_lastClickTime{};
     int m_clickCount{}; // for double/triple clicks
@@ -61,6 +63,7 @@ private:
     QTimer *const m_zoomTimer;
     QPixmap m_zoomPixmap{};
     QPointF m_zoomPixmapOffsetPos{};
+    QPoint m_zoomPixmapOrigin{}; // position of the pixmap in the view
     qreal m_zoomDelta{0.0};
 
     QList<std::shared_ptr<Item>> m_droppedItems;
@@ -79,4 +82,8 @@ private:
     bool m_zoomDragActive{false};
     QPoint m_zoomDragAnchor{};
     qreal m_zoomDragLastY{0.0};
+
+    // rotating the view by dragging while Shift+Space is held
+    bool m_rotateDragActive{false};
+    QPointF m_rotateDragLastPos{};
 };

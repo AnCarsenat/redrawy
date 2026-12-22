@@ -11,6 +11,7 @@
 #include <QPoint>
 #include <memory>
 
+class Canvas;
 class Page;
 
 class ControllerTest : public QObject
@@ -36,6 +37,16 @@ private Q_SLOTS:
     void shouldPanWhenDraggingWithSpaceOnly();
     void shouldLeaveMoveToolWhenSpaceIsReleasedDuringZoom();
     void shouldActivateMoveToolWhenSpaceIsPressedDuringZoom();
+    void shouldNotChangeAnythingWithoutRotation();
+    void shouldMapPositionsWhileRotated_data();
+    void shouldMapPositionsWhileRotated();
+    void shouldRotateWithActions();
+    void shouldHaveUniqueRotationShortcuts();
+    void shouldRotateWhenDraggingWithShiftSpace();
+    void shouldPanAndScrollInScreenDirectionWhileRotated();
+    void shouldKeepPointUnderCursorWhileRotated();
+    void shouldDrawUnderCursorWhileRotated();
+    void shouldMapCursorRectangleWhileRotated();
 
 private:
     struct Fixture;
@@ -46,6 +57,9 @@ private:
     void mouse(QEvent::Type type, const QPointF &pos, Qt::KeyboardModifiers modifiers);
     void space(QEvent::Type type, Qt::KeyboardModifiers modifiers);
     [[nodiscard]] Tool::Type currentTool() const;
+    [[nodiscard]] Canvas *canvas() const;
+    // where a position in the canvas widget is in the world
+    [[nodiscard]] QPointF worldAt(const QPointF &widgetPos) const;
 
     std::unique_ptr<Fixture> m_fixture;
 };

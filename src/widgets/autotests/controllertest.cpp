@@ -4,15 +4,21 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "controllertest.hpp"
+#include "canvas/canvas.hpp"
 #include "common/constants.hpp"
 #include "components/toolbar.hpp"
 #include "context/applicationcontext.hpp"
 #include "context/renderingcontext.hpp"
+#include "context/spatialcontext.hpp"
 #include "context/uicontext.hpp"
 #include "controller/controller.hpp"
+#include "data-structures/quadtree.hpp"
+#include "item/item.hpp"
+#include "keybindings/actionmanager.hpp"
 #include "page/page.hpp"
 #include "page/pagemanager.hpp"
 #include <KLocalizedString>
+#include <QAction>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QStandardPaths>
@@ -28,6 +34,15 @@ namespace
 constexpr int notch{QWheelEvent::DefaultDeltasPerStep};
 constexpr int zoomSettleTime{Common::zoomRenderWaitTime * 2};
 const QPointF cursorPos{100, 60};
+constexpr QSize canvasSize{640, 480};
+
+// positions of input events are rounded to whole pixels in the view
+constexpr qreal maxRoundingError{0.75};
+
+bool isClose(const QPointF &a, const QPointF &b, const qreal tolerance = maxRoundingError)
+{
+    return std::hypot(a.x() - b.x(), a.y() - b.y()) <= tolerance;
+}
 
 }
 
@@ -62,6 +77,8 @@ void ControllerTest::init()
 {
     page()->setZoomFactor(1.0);
     page()->setOffsetPos({0, 0});
+    canvas()->setGeometry(QRect{{0, 0}, canvasSize});
+    m_fixture->context.renderingContext()->setCanvasRotation(0.0);
 }
 
 void ControllerTest::cleanup()
@@ -109,6 +126,17 @@ void ControllerTest::space(QEvent::Type type, Qt::KeyboardModifiers modifiers)
 Tool::Type ControllerTest::currentTool() const
 {
     return m_fixture->context.uiContext()->toolBar()->curTool().type();
+}
+
+Canvas *ControllerTest::canvas() const
+{
+    return m_fixture->context.renderingContext()->canvas();
+}
+
+QPointF ControllerTest::worldAt(const QPointF &widgetPos) const
+{
+    const QPointF viewPos{canvas()->viewToWidgetTransform().inverted().map(widgetPos)};
+    return viewPos * canvas()->scale() / page()->zoomFactor() + page()->offsetPos();
 }
 
 void ControllerTest::shouldZoomOneStepPerWheelNotch()
@@ -237,6 +265,208 @@ void ControllerTest::shouldActivateMoveToolWhenSpaceIsPressedDuringZoom()
     QCOMPARE(page()->zoomFactor(), Common::zoomMultiplier);
     space(QEvent::KeyRelease, Qt::ControlModifier);
     QCOMPARE(currentTool(), oldTool);
+}
+
+void ControllerTest::shouldNotChangeAnythingWithoutRotation()
+{
+    QCOMPARE(canvas()->rotation(), 0.0);
+    QVERIFY(canvas()->viewToWidgetTransform().isIdentity());
+    QCOMPARE(canvas()->viewRect(), QRect(QPoint{0, 0}, canvas()->dimensions()));
+    QCOMPARE(canvas()->mapToView(QPoint{123, 45}), QPoint(123, 45));
+    QCOMPARE(canvas()->mapDeltaToView(QPoint{-7, 120}), QPoint(-7, 120));
+
+    // the larger pixmaps are only needed while the canvas is rotated
+    const QSize oldPixmapSize{canvas()->canvasPixmap().size()};
+    canvas()->setRotation(30.0);
+    QVERIFY(canvas()->canvasPixmap().width() > oldPixmapSize.width());
+    canvas()->setRotation(0.0);
+    QCOMPARE(canvas()->canvasPixmap().size(), oldPixmapSize);
+    QCOMPARE(canvas()->viewRect(), QRect(QPoint{0, 0}, canvas()->dimensions()));
+}
+
+void ControllerTest::shouldMapPositionsWhileRotated_data()
+{
+    QTest::addColumn<qreal>("rotation");
+
+    for (const qreal rotation : {15.0, 37.5, 90.0, 135.0, 180.0, -90.0, -15.0}) {
+        QTest::addRow("%.1f degrees", rotation) << rotation;
+    }
+}
+
+void ControllerTest::shouldMapPositionsWhileRotated()
+{
+    QFETCH(qreal, rotation);
+    canvas()->setRotation(rotation);
+    QCOMPARE(canvas()->rotation(), rotation);
+
+    const QTransform viewToWidget{canvas()->viewToWidgetTransform()};
+    const QPoint center{canvas()->rect().width() / 2, canvas()->rect().height() / 2};
+    QCOMPARE(canvas()->mapToView(center), center);
+
+    const QRect widgetRect{canvas()->rect()};
+    for (const QPoint pos : {widgetRect.topLeft(), widgetRect.topRight(), widgetRect.bottomLeft(), widgetRect.bottomRight(), cursorPos.toPoint()}) {
+        const QPoint viewPos{canvas()->mapToView(pos)};
+        QVERIFY(isClose(viewToWidget.map(QPointF{viewPos}), pos));
+
+        // everything that's visible has to be rendered
+        QVERIFY(canvas()->viewRect().contains((QPointF{viewPos} * canvas()->scale()).toPoint()));
+    }
+}
+
+void ControllerTest::shouldRotateWithActions()
+{
+    const auto *actionManager{m_fixture->context.uiContext()->actionManager()};
+    auto *left{actionManager->action(ActionManager::Action::RotateCanvasLeft)};
+    auto *right{actionManager->action(ActionManager::Action::RotateCanvasRight)};
+    auto *reset{actionManager->action(ActionManager::Action::ResetCanvasRotation)};
+
+    right->trigger();
+    QCOMPARE(canvas()->rotation(), Common::canvasRotationStep);
+    right->trigger();
+    QCOMPARE(canvas()->rotation(), Common::canvasRotationStep * 2);
+    left->trigger();
+    left->trigger();
+    left->trigger();
+    QCOMPARE(canvas()->rotation(), -Common::canvasRotationStep);
+
+    reset->trigger();
+    QCOMPARE(canvas()->rotation(), 0.0);
+
+    // a full turn ends where it started
+    const int stepsPerTurn{static_cast<int>(360.0 / Common::canvasRotationStep)};
+    for (int i{0}; i < stepsPerTurn; ++i) {
+        right->trigger();
+    }
+    QCOMPARE(canvas()->rotation(), 0.0);
+
+    // the view is part of the page and must not be affected
+    QCOMPARE(page()->offsetPos(), QPointF(0, 0));
+    QCOMPARE(page()->zoomFactor(), 1.0);
+}
+
+void ControllerTest::shouldHaveUniqueRotationShortcuts()
+{
+    const auto *uiContext{m_fixture->context.uiContext()};
+
+    for (const auto type : {ActionManager::Action::RotateCanvasLeft, ActionManager::Action::RotateCanvasRight, ActionManager::Action::ResetCanvasRotation}) {
+        const auto *action{uiContext->actionManager()->action(type)};
+        QVERIFY(!action->shortcuts().isEmpty());
+
+        const auto actions{action->parent()->findChildren<QAction *>()};
+        QVERIFY(actions.size() > 1);
+        for (const auto *other : actions) {
+            if (other != action) {
+                QVERIFY2(!other->shortcuts().contains(action->shortcut()), qPrintable(other->objectName()));
+            }
+        }
+    }
+}
+
+void ControllerTest::shouldRotateWhenDraggingWithShiftSpace()
+{
+    const Tool::Type oldTool{currentTool()};
+    const QPointF center{QRectF{canvas()->rect()}.center()};
+
+    // a quarter turn clockwise, from the right of the center to below it
+    space(QEvent::KeyPress, Qt::ShiftModifier);
+    mouse(QEvent::MouseButtonPress, center + QPointF{100, 0}, Qt::ShiftModifier);
+    mouse(QEvent::MouseMove, center + QPointF{100, 100}, Qt::ShiftModifier);
+    QVERIFY(qAbs(canvas()->rotation() - 45.0) < 1e-6);
+    mouse(QEvent::MouseMove, center, Qt::ShiftModifier); // has no direction
+    QVERIFY(qAbs(canvas()->rotation() - 45.0) < 1e-6);
+    mouse(QEvent::MouseMove, center + QPointF{100, 100}, Qt::ShiftModifier);
+    mouse(QEvent::MouseMove, center + QPointF{0, 100}, Qt::ShiftModifier);
+    mouse(QEvent::MouseButtonRelease, center + QPointF{0, 100}, Qt::ShiftModifier);
+    space(QEvent::KeyRelease, Qt::ShiftModifier);
+
+    QVERIFY(qAbs(canvas()->rotation() - 90.0) < 1e-6);
+    QCOMPARE(currentTool(), oldTool);
+    QCOMPARE(page()->offsetPos(), QPointF(0, 0));
+    QCOMPARE(page()->zoomFactor(), 1.0);
+
+    // the drag is over
+    mouse(QEvent::MouseMove, center + QPointF{100, 0}, Qt::NoModifier);
+    QVERIFY(qAbs(canvas()->rotation() - 90.0) < 1e-6);
+}
+
+void ControllerTest::shouldPanAndScrollInScreenDirectionWhileRotated()
+{
+    canvas()->setRotation(90.0);
+    const QPointF delta{10, 20};
+
+    const QPointF grabbedPos{worldAt(cursorPos)};
+    space(QEvent::KeyPress, Qt::NoModifier);
+    mouse(QEvent::MouseButtonPress, cursorPos, Qt::NoModifier);
+    mouse(QEvent::MouseMove, cursorPos + delta, Qt::NoModifier);
+    mouse(QEvent::MouseButtonRelease, cursorPos + delta, Qt::NoModifier);
+    space(QEvent::KeyRelease, Qt::NoModifier);
+    QVERIFY(isClose(worldAt(cursorPos + delta), grabbedPos));
+
+    const QPointF scrolledPos{worldAt(cursorPos)};
+    wheel({0, notch}, Qt::NoModifier);
+    QVERIFY(isClose(worldAt(cursorPos + QPointF{0, notch} / canvas()->scale()), scrolledPos));
+
+    const QPointF shiftScrolledPos{worldAt(cursorPos)};
+    wheel({0, notch}, Qt::ShiftModifier);
+    QVERIFY(isClose(worldAt(cursorPos + QPointF{notch, 0} / canvas()->scale()), shiftScrolledPos));
+}
+
+void ControllerTest::shouldKeepPointUnderCursorWhileRotated()
+{
+    canvas()->setRotation(30.0);
+    const QPointF worldPos{worldAt(cursorPos)};
+
+    wheel({0, notch * 3});
+    QTRY_COMPARE(page()->zoomFactor(), std::pow(Common::zoomMultiplier, 3));
+    QVERIFY(isClose(worldAt(cursorPos), worldPos));
+}
+
+void ControllerTest::shouldDrawUnderCursorWhileRotated()
+{
+    canvas()->setRotation(-60.0);
+    // in the corner, which is outside of the unrotated view
+    const QPointF start{5, 5};
+    const QPointF end{60, 90};
+
+    auto *toolBar{m_fixture->context.uiContext()->toolBar()};
+    const Tool::Type oldTool{currentTool()};
+    toolBar->changeTool(Tool::Type::Line);
+    mouse(QEvent::MouseButtonPress, start, Qt::NoModifier);
+    mouse(QEvent::MouseMove, end, Qt::NoModifier);
+    mouse(QEvent::MouseButtonRelease, end, Qt::NoModifier);
+    toolBar->changeTool(oldTool);
+
+    const auto items{m_fixture->context.spatialContext()->quadtree().getAllItems()};
+    QCOMPARE(items.size(), 1);
+
+    const QRectF expected{QRectF{worldAt(start), worldAt(end)}.normalized()};
+    constexpr qreal maxStrokeMargin{20.0};
+    const QRectF boundingBox{items.first()->boundingBox()};
+    QVERIFY(isClose(boundingBox.center(), expected.center(), 1.0));
+    QVERIFY(boundingBox.width() - expected.width() < maxStrokeMargin);
+    QVERIFY(boundingBox.height() - expected.height() < maxStrokeMargin);
+}
+
+void ControllerTest::shouldMapCursorRectangleWhileRotated()
+{
+    canvas()->setRotation(90.0);
+    auto *toolBar{m_fixture->context.uiContext()->toolBar()};
+    const Tool::Type oldTool{currentTool()};
+    QTest::qWait(Common::doubleClickInterval * 2); // don't continue the click of another test
+    toolBar->changeTool(Tool::Type::Text);
+    mouse(QEvent::MouseButtonPress, cursorPos, Qt::NoModifier);
+    mouse(QEvent::MouseButtonRelease, cursorPos, Qt::NoModifier);
+
+    QVariant value;
+    m_fixture->controller.inputMethodQueryInvoked(Qt::ImCursorRectangle, &value);
+    toolBar->changeTool(oldTool);
+
+    QVERIFY(value.isValid());
+    const QRect rect{value.toRect()};
+    // the text cursor is a vertical line, so it's horizontal on the screen after a quarter turn
+    QVERIFY(rect.width() > rect.height());
+    constexpr int maxTextSize{60};
+    QVERIFY(rect.adjusted(-maxTextSize, -maxTextSize, maxTextSize, maxTextSize).contains(cursorPos.toPoint()));
 }
 
 #include "moc_controllertest.cpp"

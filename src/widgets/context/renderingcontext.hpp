@@ -37,6 +37,8 @@ public:
     [[nodiscard]] bool canZoomIn() const;
     [[nodiscard]] bool canZoomOut() const;
 
+    void setCanvasRotation(qreal degrees);
+
     [[nodiscard]] int fps() const;
 
     void setCanvasBackground(const QColor &color);

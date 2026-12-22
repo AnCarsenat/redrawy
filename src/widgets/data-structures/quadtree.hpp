@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "libdrawywidgets_private_export.h"
 #include <QList>
 #include <QRectF>
 #include <QSet>
@@ -25,7 +26,7 @@ class QPainter;
  * NOTE: This is tightly coupled with the OrderedList data structure present in
  * the same directory and the Item class present in the `item` directory.
  */
-class QuadTree
+class LIBDRAWYWIDGETS_TESTS_EXPORT QuadTree
 {
 public:
     using ItemPtr = std::shared_ptr<Item>;

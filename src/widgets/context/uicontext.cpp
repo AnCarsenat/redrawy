@@ -337,7 +337,8 @@ void UIContext::showContextMenu() const
 
 bool UIContext::showSpellCheckMenu(const std::shared_ptr<TextItem> &textItem, const QPoint &globalPos) const
 {
-    const auto viewPos = m_applicationContext->renderingContext()->canvas()->mapFromGlobal(globalPos);
+    const auto canvas = m_applicationContext->renderingContext()->canvas();
+    const auto viewPos = canvas->mapToView(canvas->mapFromGlobal(globalPos));
     const auto worldPos = m_applicationContext->spatialContext()->coordinateTransformer().viewToWorld(viewPos);
 
     QTextCursor cursor = textItem->cursor();

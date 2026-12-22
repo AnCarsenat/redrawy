@@ -20,6 +20,7 @@
 #include <QPainter>
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <tuple>
 
 void ResizeTransformHandler::renderHandles(ApplicationContext *context)
@@ -99,7 +100,10 @@ TransformHandler::State ResizeTransformHandler::mouseMoved(ApplicationContext *c
     const bool flipH{selectionBoxTransform.m11() < 0};
     const bool flipV{selectionBoxTransform.m22() < 0};
 
-    context->renderingContext()->canvas()->setCursor(cursorForHandle(angle, flipH, flipV));
+    // the cursor has to match what's visible on the screen
+    constexpr qreal fullTurn{360.0};
+    auto *canvas{context->renderingContext()->canvas()};
+    canvas->setCursor(cursorForHandle(std::fmod(angle + canvas->rotation() + fullTurn, fullTurn), flipH, flipV));
 
     if (m_isActive) {
         auto &selectedItems{context->selectionContext()->selectedItems()};

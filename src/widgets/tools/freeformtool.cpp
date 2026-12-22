@@ -49,7 +49,7 @@ void FreeformTool::mousePressed(ApplicationContext *context)
         m_itemList.clear();
 
         m_currentItem->addPoint(transformer.viewToWorld(m_lastPoint), uiContext->appEvent()->pressure());
-        m_currentCache = QPixmap{renderingContext->canvas()->dimensions()};
+        m_currentCache = QPixmap{renderingContext->canvas()->viewRect().size()};
         m_currentCache.fill(Qt::transparent);
 
         m_isDrawing = true;
@@ -74,18 +74,20 @@ void FreeformTool::mouseMoved(ApplicationContext *context)
         // }
 
         const qreal zoom{renderingContext->zoomFactor()};
+        const QPoint cacheOrigin{renderingContext->canvas()->viewRect().topLeft()};
         m_currentItem->addPoint(transformer.viewToWorld(curPoint), uiContext->appEvent()->pressure());
 
         if (m_currentItem->isBufferFull()) {
             QPainter cachePainter{&m_currentCache};
             cachePainter.setRenderHints(QPainter::SmoothPixmapTransform | QPainter::Antialiasing);
+            cachePainter.translate(-cacheOrigin);
             cachePainter.scale(zoom, zoom);
             m_currentItem->drawBuffer(cachePainter, spatialContext->offsetPos());
         } else {
             // clear the overlay and draw the cached pixmap and the latest buffer
             renderingContext->canvas()->setOverlayBg(renderingContext->canvas()->overlayBg());
             renderingContext->canvas()->paintOverlay([&](QPainter &painter) -> void {
-                painter.drawPixmap(QPointF{0, 0}, m_currentCache);
+                painter.drawPixmap(cacheOrigin, m_currentCache);
                 painter.scale(zoom, zoom);
                 m_currentItem->drawBuffer(painter, spatialContext->offsetPos());
             });
