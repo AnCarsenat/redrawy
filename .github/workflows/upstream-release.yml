@@ -15,7 +15,7 @@ permissions:
   issues: write
 
 env:
-  UPSTREAM: https://invent.kde.org/graphics/drawy.git
+  UPSTREAM: https://github.com/KDE/drawy.git # official mirror, KDE GitLab blocks GitHub runners
   # Latest upstream release when this fork was made. Older ones are not reported.
   BASE_VERSION: v1.1.0
 
