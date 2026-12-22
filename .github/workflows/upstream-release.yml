@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: None
+# SPDX-License-Identifier: CC0-1.0
+
+# Opens an issue assigned to the owner of this repository when KDE releases a
+# new version of Drawy. GitHub then notifies the owner.
+name: Check for upstream releases
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  UPSTREAM: https://invent.kde.org/graphics/drawy.git
+  # Latest upstream release when this fork was made. Older ones are not reported.
+  BASE_VERSION: v1.1.0
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+
+          latest=$(git ls-remote --tags --refs "$UPSTREAM" |
+            sed -nE 's#.*refs/tags/(v[0-9]+(\.[0-9]+)+)$#\1#p' | sort -V | tail -n 1)
+          if [ -z "$latest" ]; then
+            echo "::error::No release tags found upstream"
+            exit 1
+          fi
+          echo "Latest upstream release: $latest"
+
+          if [ "$(printf '%s\n' "$latest" "$BASE_VERSION" | sort -V | tail -n 1)" = "$BASE_VERSION" ]; then
+            echo "Nothing newer than $BASE_VERSION"
+            exit 0
+          fi
+
+          title="Upstream released Drawy $latest"
+          if gh issue list --state all --limit 1000 --json title --jq '.[].title' | grep -Fxq "$title"; then
+            echo "Already reported"
+            exit 0
+          fi
+
+          gh issue create --title "$title" --assignee "$OWNER" --body "@$OWNER KDE released Drawy $latest.
+
+          Changes: https://invent.kde.org/graphics/drawy/-/tags/$latest
+
+          To merge it:
+
+              git fetch $UPSTREAM tag $latest
+              git merge $latest"

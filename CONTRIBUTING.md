@@ -27,55 +27,49 @@ If you enjoy the project but cannot contribute code, you can still support it:
 
 ## I Want To Contribute
 When contributing, ensure that all submitted work is your own and can be distributed under the project license.
-If you want to discuss ideas or ask questions, join the Drawy Matrix room at [https://go.kde.org/matrix/#/#drawy:kde.org](https://go.kde.org/matrix/#/#drawy:kde.org).
+If you want to discuss ideas or ask questions, open an [issue](../../issues).
 
 ## Reporting Bugs
-Before filing a bug report:
+Report bugs of this fork in the [issues of this repository](../../issues), not to KDE. Before filing a report:
 
 * Confirm the issue occurs on the latest version
 * Search existing issues
 * Collect details such as OS, compiler version, steps to reproduce, and any relevant output
 
-To report a bug:
+In the report:
 
-* File a report on [KDE Bugzilla](https://bugs.kde.org/enter_bug.cgi?product=drawy)
 * Describe what you expected to happen and what actually happened
 * Provide reproducible steps and all collected information
 
-The team will review the report, attempt reproduction, and label it appropriately.
+If the bug also happens in the original Drawy, it can be reported on [KDE Bugzilla](https://bugs.kde.org/enter_bug.cgi?product=drawy) as well.
 
 ## Suggesting Enhancements
-Before proposing an enhancement:
+Before proposing an enhancement, confirm it does not already exist.
 
-* Confirm it does not already exist
-* Ensure it aligns with the project scope
-
-To suggest an enhancement:
-
-* Open a wish on [KDE Bugzilla](https://bugs.kde.org/enter_bug.cgi?product=drawy) with a clear title
-* Explain the motivation, expected behavior, and current limitations
-* Include examples or screenshots if relevant
+To suggest one, open an [issue](../../issues) with a clear title. Explain the motivation, expected behavior and current limitations, and include examples or screenshots if relevant.
 
 ## Your First Code Contribution
-If you are new to contributing:
-
-* Check open bugs on [KDE Bugzilla](https://bugs.kde.org/buglist.cgi?product=drawy)
+* Check the open [issues](../../issues)
 * Ask questions if anything is unclear
 
 ## Improving the Documentation
 Documentation improvements are welcome. Update or extend documentation when you modify behavior or add new features.
 
 ## Merge Requests
-* Open an issue before starting a merge request.
-* Discuss the proposed solution in detail.
-* Only begin work once the approach is approved.
+* Open an issue first for large changes. Small fixes can go straight to a pull request.
 * Ensure the project builds without warnings.
 * Add tests where appropriate.
 
 ## AI Contributions
-* You must say in your merge request if you used AI. If you do not, it will be closed without comment.
-* Use your own words when talking to us or writing merge request descriptions. Any message written by AI will be ignored.
-* Only submit AI-written code if you know exactly how it works. Even then, AI contributions are strongly discouraged because this project is 100% human-written. We know AI can help you write code faster and be more productive, but we care deeply about keeping this project written by real people, with the heart and thought only humans put into their code.
+AI-assisted development is welcome here, for code, tests, documentation, issues and pull requests.
+
+* Say that you used AI, and for what. A `Co-Authored-By` line in the commit is enough.
+* You are responsible for what you submit. Read the change and test it before opening a pull request.
+* Say what was tested and how, and what was not. Do not claim tests that were not run.
+* Keep changes small and focused, and add tests where appropriate.
+* AI output has to follow the same style and licensing rules as everything else.
+
+These rules only apply to this fork. [KDE's Drawy](https://invent.kde.org/graphics/drawy) has its own, much stricter rules about AI. Do not send AI-assisted changes from here to KDE without following them.
 
 ## Style Guidelines
 ### C++ Code
