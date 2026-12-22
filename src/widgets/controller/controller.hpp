@@ -32,6 +32,8 @@ public:
     explicit Controller(ApplicationContext *context, QObject *parent = nullptr);
     ~Controller() override;
 
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
     void mousePressed(QMouseEvent *event);
     void mouseMoved(QMouseEvent *event);
     void mouseReleased(QMouseEvent *event);
@@ -53,6 +55,8 @@ public:
 
 private:
     void renderZoom();
+    void handleSecondaryPenButton(const QTabletEvent *event);
+    void setErasingWithPenButton(bool erasing);
     void zoomAt(const QPoint &pos, qreal steps);
     ApplicationContext *const m_context;
     qint64 m_lastClickTime{};
@@ -72,6 +76,11 @@ private:
 
     bool m_usingStylusEraser{false};
     Tool::Type m_stashedTool{Tool::Type::Eraser};
+
+    // temporarily erasing while the secondary pen button is held
+    bool m_erasingWithPenButton{false};
+    bool m_ignoreContextMenu{false};
+    Tool::Type m_penButtonPreviousTool{Tool::Type::Freeform};
 
     bool m_zoomInProgress{false};
 

@@ -4,18 +4,23 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "controllertest.hpp"
+#include "canvas/canvas.hpp"
 #include "common/constants.hpp"
 #include "components/toolbar.hpp"
 #include "context/applicationcontext.hpp"
 #include "context/renderingcontext.hpp"
 #include "context/uicontext.hpp"
 #include "controller/controller.hpp"
+#include "drawyglobalconfig.h"
 #include "page/page.hpp"
 #include "page/pagemanager.hpp"
 #include <KLocalizedString>
+#include <QContextMenuEvent>
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QPointingDevice>
 #include <QStandardPaths>
+#include <QTabletEvent>
 #include <QTest>
 #include <QWheelEvent>
 #include <QWidget>
@@ -28,6 +33,18 @@ namespace
 constexpr int notch{QWheelEvent::DefaultDeltasPerStep};
 constexpr int zoomSettleTime{Common::zoomRenderWaitTime * 2};
 const QPointF cursorPos{100, 60};
+
+const QPointingDevice &penDevice()
+{
+    static const QPointingDevice device{u"pen"_s,
+                                        1,
+                                        QInputDevice::DeviceType::Stylus,
+                                        QPointingDevice::PointerType::Pen,
+                                        QInputDevice::Capability::Position | QInputDevice::Capability::Pressure,
+                                        1,
+                                        3};
+    return device;
+}
 
 }
 
@@ -62,6 +79,8 @@ void ControllerTest::init()
 {
     page()->setZoomFactor(1.0);
     page()->setOffsetPos({0, 0});
+    DrawyGlobalConfig::self()->setSecondaryPenButton(DrawyGlobalConfig::EnumSecondaryPenButton::Erase);
+    m_fixture->context.uiContext()->toolBar()->changeTool(Tool::Type::Freeform);
 }
 
 void ControllerTest::cleanup()
@@ -104,6 +123,21 @@ void ControllerTest::space(QEvent::Type type, Qt::KeyboardModifiers modifiers)
     } else {
         m_fixture->controller.keyReleased(&event);
     }
+}
+
+void ControllerTest::pen(QEvent::Type type, Qt::MouseButton button, Qt::MouseButtons buttons)
+{
+    QTabletEvent event{type, &penDevice(), cursorPos, cursorPos, 0.5, 0, 0, 0, 0, 0, Qt::NoModifier, button, buttons};
+    m_fixture->controller.tablet(&event);
+}
+
+bool ControllerTest::opensContextMenu(const QPointingDevice *device)
+{
+    QMouseEvent press{QEvent::MouseButtonPress, cursorPos, cursorPos, Qt::RightButton, Qt::RightButton, Qt::NoModifier, device};
+    m_fixture->controller.mousePressed(&press);
+
+    QContextMenuEvent menu{QContextMenuEvent::Mouse, cursorPos.toPoint(), cursorPos.toPoint()};
+    return !m_fixture->controller.eventFilter(m_fixture->context.renderingContext()->canvas(), &menu);
 }
 
 Tool::Type ControllerTest::currentTool() const
@@ -237,6 +271,61 @@ void ControllerTest::shouldActivateMoveToolWhenSpaceIsPressedDuringZoom()
     QCOMPARE(page()->zoomFactor(), Common::zoomMultiplier);
     space(QEvent::KeyRelease, Qt::ControlModifier);
     QCOMPARE(currentTool(), oldTool);
+}
+
+void ControllerTest::shouldEraseWhileSecondaryPenButtonIsHeld()
+{
+    pen(QEvent::TabletPress, Qt::RightButton, Qt::RightButton);
+    QCOMPARE(currentTool(), Tool::Type::Eraser);
+
+    pen(QEvent::TabletPress, Qt::LeftButton, Qt::LeftButton | Qt::RightButton);
+    pen(QEvent::TabletMove, Qt::NoButton, Qt::LeftButton | Qt::RightButton);
+    pen(QEvent::TabletRelease, Qt::LeftButton, Qt::RightButton);
+    QCOMPARE(currentTool(), Tool::Type::Eraser);
+
+    pen(QEvent::TabletRelease, Qt::RightButton, Qt::NoButton);
+    QCOMPARE(currentTool(), Tool::Type::Freeform);
+}
+
+void ControllerTest::shouldNotChangeToolInTheMiddleOfAStroke()
+{
+    // button pressed during a stroke: finish the stroke first
+    pen(QEvent::TabletPress, Qt::LeftButton, Qt::LeftButton);
+    pen(QEvent::TabletPress, Qt::RightButton, Qt::LeftButton | Qt::RightButton);
+    pen(QEvent::TabletMove, Qt::NoButton, Qt::LeftButton | Qt::RightButton);
+    pen(QEvent::TabletRelease, Qt::LeftButton, Qt::RightButton);
+    QCOMPARE(currentTool(), Tool::Type::Freeform);
+    pen(QEvent::TabletMove, Qt::NoButton, Qt::RightButton);
+    QCOMPARE(currentTool(), Tool::Type::Eraser);
+
+    // button released while erasing: finish erasing first
+    pen(QEvent::TabletPress, Qt::LeftButton, Qt::LeftButton | Qt::RightButton);
+    pen(QEvent::TabletRelease, Qt::RightButton, Qt::LeftButton);
+    pen(QEvent::TabletRelease, Qt::LeftButton, Qt::NoButton);
+    QCOMPARE(currentTool(), Tool::Type::Eraser);
+    pen(QEvent::TabletMove, Qt::NoButton, Qt::NoButton);
+    QCOMPARE(currentTool(), Tool::Type::Freeform);
+}
+
+void ControllerTest::shouldStopErasingWhenPenLeaves()
+{
+    pen(QEvent::TabletPress, Qt::RightButton, Qt::RightButton);
+    QCOMPARE(currentTool(), Tool::Type::Eraser);
+
+    QEvent leave{QEvent::TabletLeaveProximity};
+    QCoreApplication::sendEvent(qApp, &leave);
+    QCOMPARE(currentTool(), Tool::Type::Freeform);
+}
+
+void ControllerTest::shouldOnlyIgnoreContextMenuOfPenWhenErasing()
+{
+    QVERIFY(!opensContextMenu(&penDevice()));
+    QVERIFY(opensContextMenu(QPointingDevice::primaryPointingDevice()));
+
+    DrawyGlobalConfig::self()->setSecondaryPenButton(DrawyGlobalConfig::EnumSecondaryPenButton::RightClick);
+    QVERIFY(opensContextMenu(&penDevice()));
+    pen(QEvent::TabletPress, Qt::RightButton, Qt::RightButton);
+    QCOMPARE(currentTool(), Tool::Type::Freeform);
 }
 
 #include "moc_controllertest.cpp"

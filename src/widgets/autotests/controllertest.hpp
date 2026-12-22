@@ -12,6 +12,7 @@
 #include <memory>
 
 class Page;
+class QPointingDevice;
 
 class ControllerTest : public QObject
 {
@@ -36,6 +37,10 @@ private Q_SLOTS:
     void shouldPanWhenDraggingWithSpaceOnly();
     void shouldLeaveMoveToolWhenSpaceIsReleasedDuringZoom();
     void shouldActivateMoveToolWhenSpaceIsPressedDuringZoom();
+    void shouldEraseWhileSecondaryPenButtonIsHeld();
+    void shouldNotChangeToolInTheMiddleOfAStroke();
+    void shouldStopErasingWhenPenLeaves();
+    void shouldOnlyIgnoreContextMenuOfPenWhenErasing();
 
 private:
     struct Fixture;
@@ -45,6 +50,8 @@ private:
 
     void mouse(QEvent::Type type, const QPointF &pos, Qt::KeyboardModifiers modifiers);
     void space(QEvent::Type type, Qt::KeyboardModifiers modifiers);
+    void pen(QEvent::Type type, Qt::MouseButton button, Qt::MouseButtons buttons);
+    [[nodiscard]] bool opensContextMenu(const QPointingDevice *device);
     [[nodiscard]] Tool::Type currentTool() const;
 
     std::unique_ptr<Fixture> m_fixture;
