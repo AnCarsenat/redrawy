@@ -4,6 +4,7 @@
 
 #include "controller.hpp"
 
+#include <QContextMenuEvent>
 #include <QDateTime>
 #include <QLineF>
 #include <QMouseEvent>
@@ -25,11 +26,21 @@
 #include "context/uicontext.hpp"
 #include "data-structures/cachegrid.hpp"
 #include "drawy_debug.h"
+#include "drawyglobalconfig.h"
 #include "event/event.hpp"
 #include "item/item.hpp"
 #include "item/itemcache/itemcache.hpp"
 #include "mime/mimemanager.hpp"
 #include "tools/texttool.hpp"
+
+namespace
+{
+bool secondaryPenButtonErases(const QPointerEvent *event)
+{
+    return event->pointerType() == QPointingDevice::PointerType::Pen
+        && DrawyGlobalConfig::secondaryPenButton() == DrawyGlobalConfig::EnumSecondaryPenButton::Erase;
+}
+}
 
 Controller::Controller(ApplicationContext *context, QObject *parent)
     : QObject{parent}
@@ -38,6 +49,9 @@ Controller::Controller(ApplicationContext *context, QObject *parent)
 {
     connect(m_zoomTimer, &QTimer::timeout, this, &Controller::renderZoom);
     connect(qApp, &QGuiApplication::applicationStateChanged, this, &Controller::applicationStateChanged);
+
+    // TabletLeaveProximity is only sent to the application
+    qApp->installEventFilter(this);
 }
 
 Controller::~Controller()
@@ -47,6 +61,15 @@ Controller::~Controller()
 
 void Controller::mousePressed(QMouseEvent *event)
 {
+    // Qt turns the secondary pen button into a right click. Accepting the tablet event
+    // would prevent that, but then Qt also drops the mouse events of the pen's tip.
+    if (event->button() == Qt::RightButton) {
+        m_ignoreContextMenu = secondaryPenButtonErases(event);
+        if (m_ignoreContextMenu) {
+            return;
+        }
+    }
+
     // No on really clicks in this corner (0, 0) and this solves a
     // bug on Hyprland where it would register a mouse press in this corner
     if (event->pos() == QPoint{0, 0}) {
@@ -191,6 +214,10 @@ void Controller::mouseMoved(QMouseEvent *event)
 
 void Controller::mouseReleased(QMouseEvent *event)
 {
+    if (event->button() == Qt::RightButton && secondaryPenButtonErases(event)) {
+        return;
+    }
+
     if (m_zoomDragActive) {
         if (event->button() == Qt::LeftButton) {
             m_zoomDragActive = false;
@@ -227,8 +254,64 @@ void Controller::mouseReleased(QMouseEvent *event)
     toolBar->curTool().mouseReleased(m_context);
 }
 
+bool Controller::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::TabletLeaveProximity && !m_spacePanActive) {
+        setErasingWithPenButton(false);
+    }
+
+    if (event->type() == QEvent::ContextMenu && m_ignoreContextMenu && watched == m_context->renderingContext()->canvas()) {
+        return static_cast<QContextMenuEvent *>(event)->reason() == QContextMenuEvent::Mouse;
+    }
+
+    return QObject::eventFilter(watched, event);
+}
+
+void Controller::handleSecondaryPenButton(const QTabletEvent *event)
+{
+    const bool shouldErase{secondaryPenButtonErases(event)};
+
+    // Never change the tool in the middle of a stroke. The tip still counts as up when
+    // it's just being pressed, and still counts as down when it's just being released.
+    const bool tipChanged{event->button() == Qt::LeftButton};
+    const bool tipPressed{event->buttons().testFlag(Qt::LeftButton)};
+    if (tipChanged != tipPressed || m_spacePanActive) {
+        return;
+    }
+
+    setErasingWithPenButton(shouldErase && event->buttons().testFlag(Qt::RightButton));
+}
+
+void Controller::setErasingWithPenButton(const bool erasing)
+{
+    if (erasing == m_erasingWithPenButton) {
+        return;
+    }
+
+    auto toolBar{m_context->uiContext()->toolBar()};
+    const Tool::Type curType{toolBar->curTool().type()};
+
+    // there's nothing to do if the eraser was already selected, or if the user
+    // picked another tool in the meantime
+    if ((curType == Tool::Type::Eraser) == erasing) {
+        m_erasingWithPenButton = false;
+        return;
+    }
+
+    renderZoom(); // changing the tool redraws the canvas
+    toolBar->curTool().cleanup();
+
+    if (erasing) {
+        m_penButtonPreviousTool = curType;
+    }
+    m_erasingWithPenButton = erasing;
+    toolBar->changeTool(erasing ? Tool::Type::Eraser : m_penButtonPreviousTool);
+}
+
 void Controller::tablet(QTabletEvent *event)
 {
+    handleSecondaryPenButton(event);
+
     if (m_zoomInProgress) {
         return;
     }

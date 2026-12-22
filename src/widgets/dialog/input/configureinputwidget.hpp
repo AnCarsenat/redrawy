@@ -9,6 +9,7 @@
 #include <QWidget>
 
 class FreehandSettingsWidget;
+class PenSettingsWidget;
 class SelectionSettingsWidget;
 class LIBDRAWYWIDGETS_TESTS_EXPORT ConfigureInputWidget : public QWidget
 {
@@ -23,5 +24,6 @@ public:
 
 private:
     FreehandSettingsWidget *m_freehandSettingsWidget;
+    PenSettingsWidget *m_penSettingsWidget;
     SelectionSettingsWidget *m_selectionSettingsWidget;
 };

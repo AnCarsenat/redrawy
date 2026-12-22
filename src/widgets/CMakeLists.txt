@@ -241,6 +241,8 @@ target_sources(
         dialog/input/configureinputwidget.cpp
         dialog/input/freehandsettingswidget.hpp
         dialog/input/freehandsettingswidget.cpp
+        dialog/input/pensettingswidget.hpp
+        dialog/input/pensettingswidget.cpp
         dialog/input/selectionsettingswidget.hpp
         dialog/input/selectionsettingswidget.cpp
         iconmanager/iconmanager.hpp

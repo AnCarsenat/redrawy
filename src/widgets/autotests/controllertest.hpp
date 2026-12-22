@@ -13,6 +13,7 @@
 
 class Canvas;
 class Page;
+class QPointingDevice;
 
 class ControllerTest : public QObject
 {
@@ -47,6 +48,10 @@ private Q_SLOTS:
     void shouldKeepPointUnderCursorWhileRotated();
     void shouldDrawUnderCursorWhileRotated();
     void shouldMapCursorRectangleWhileRotated();
+    void shouldEraseWhileSecondaryPenButtonIsHeld();
+    void shouldNotChangeToolInTheMiddleOfAStroke();
+    void shouldStopErasingWhenPenLeaves();
+    void shouldOnlyIgnoreContextMenuOfPenWhenErasing();
 
 private:
     struct Fixture;
@@ -56,6 +61,8 @@ private:
 
     void mouse(QEvent::Type type, const QPointF &pos, Qt::KeyboardModifiers modifiers);
     void space(QEvent::Type type, Qt::KeyboardModifiers modifiers);
+    void pen(QEvent::Type type, Qt::MouseButton button, Qt::MouseButtons buttons);
+    [[nodiscard]] bool opensContextMenu(const QPointingDevice *device);
     [[nodiscard]] Tool::Type currentTool() const;
     [[nodiscard]] Canvas *canvas() const;
     // where a position in the canvas widget is in the world

@@ -72,6 +72,15 @@
      <default>0.5</default>
    </entry>
   </group>
+  <group name="Pen">
+    <entry name="SecondaryPenButton" type="Enum">
+      <choices>
+        <choice name="RightClick"/>
+        <choice name="Erase"/>
+      </choices>
+      <default>RightClick</default>
+    </entry>
+  </group>
   <group name="Canvas">
     <entry name="BackgroundColorLight" type="Color">
       <default>#f8f9fa</default>
