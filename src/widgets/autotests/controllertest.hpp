@@ -5,6 +5,8 @@
  */
 #pragma once
 
+#include "tools/tool.hpp"
+#include <QEvent>
 #include <QObject>
 #include <QPoint>
 #include <memory>
@@ -30,12 +32,20 @@ private Q_SLOTS:
     void shouldAcceptInputAfterZoomingBackToStart();
     void shouldRespectZoomLimits();
     void shouldNotLoseZoomStartedBeforeRendering();
+    void shouldZoomWhenDraggingWithCtrlSpace();
+    void shouldPanWhenDraggingWithSpaceOnly();
+    void shouldLeaveMoveToolWhenSpaceIsReleasedDuringZoom();
+    void shouldActivateMoveToolWhenSpaceIsPressedDuringZoom();
 
 private:
     struct Fixture;
 
     [[nodiscard]] Page *page() const;
     void wheel(const QPoint &angleDelta, Qt::KeyboardModifiers modifiers = Qt::ControlModifier);
+
+    void mouse(QEvent::Type type, const QPointF &pos, Qt::KeyboardModifiers modifiers);
+    void space(QEvent::Type type, Qt::KeyboardModifiers modifiers);
+    [[nodiscard]] Tool::Type currentTool() const;
 
     std::unique_ptr<Fixture> m_fixture;
 };

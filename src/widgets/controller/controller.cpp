@@ -46,13 +46,24 @@ Controller::~Controller()
 
 void Controller::mousePressed(QMouseEvent *event)
 {
-    if (m_zoomInProgress) {
-        return;
-    }
-
     // No on really clicks in this corner (0, 0) and this solves a
     // bug on Hyprland where it would register a mouse press in this corner
     if (event->pos() == QPoint{0, 0}) {
+        return;
+    }
+
+    if (m_zoomDragActive) {
+        return;
+    }
+
+    if (m_spacePanActive && !m_movingWithMiddleClick && event->button() == Qt::LeftButton && (event->modifiers() & Qt::ControlModifier)) {
+        m_zoomDragActive = true;
+        m_zoomDragAnchor = event->position().toPoint();
+        m_zoomDragLastY = event->position().y();
+        return;
+    }
+
+    if (m_zoomInProgress) {
         return;
     }
 
@@ -129,6 +140,19 @@ void Controller::mouseTripleClick(QMouseEvent *event)
 
 void Controller::mouseMoved(QMouseEvent *event)
 {
+    // in case we never got the release event
+    if (!(event->buttons() & Qt::LeftButton)) {
+        m_zoomDragActive = false;
+    }
+
+    if (m_zoomDragActive) {
+        // dragging up zooms in, dragging down zooms out
+        const qreal curY{event->position().y()};
+        zoomAt(m_zoomDragAnchor, (m_zoomDragLastY - curY) / Common::zoomDragPixelsPerStep);
+        m_zoomDragLastY = curY;
+        return;
+    }
+
     if (m_zoomInProgress) {
         return;
     }
@@ -153,6 +177,13 @@ void Controller::mouseMoved(QMouseEvent *event)
 
 void Controller::mouseReleased(QMouseEvent *event)
 {
+    if (m_zoomDragActive) {
+        if (event->button() == Qt::LeftButton) {
+            m_zoomDragActive = false;
+        }
+        return;
+    }
+
     if (m_zoomInProgress) {
         return;
     }
@@ -213,17 +244,9 @@ void Controller::tablet(QTabletEvent *event)
 
 void Controller::keyPressed(QKeyEvent *event)
 {
-    if (m_zoomInProgress) {
-        return;
-    }
-
-    auto contextEvent{m_context->uiContext()->appEvent()};
     auto toolBar{m_context->uiContext()->toolBar()};
 
-    contextEvent->setKey(event->key());
-    contextEvent->setModifiers(event->modifiers());
-    contextEvent->setText(event->text());
-
+    // like in keyReleased(), this has to work during a zoom as well
     if (event->key() == Qt::Key_Space && !event->isAutoRepeat() && !m_spacePanActive) {
         bool shouldActivateSpacePan{true};
         Tool &curTool{toolBar->curTool()};
@@ -240,16 +263,36 @@ void Controller::keyPressed(QKeyEvent *event)
         if (shouldActivateSpacePan) {
             m_spacePanPreviousTool = curTool.type();
             m_spacePanActive = true;
+            renderZoom(); // changing the tool redraws the canvas
             toolBar->changeTool(Tool::Type::Move);
             return;
         }
     }
+
+    if (m_zoomInProgress) {
+        return;
+    }
+
+    auto contextEvent{m_context->uiContext()->appEvent()};
+
+    contextEvent->setKey(event->key());
+    contextEvent->setModifiers(event->modifiers());
+    contextEvent->setText(event->text());
 
     toolBar->curTool().keyPressed(m_context);
 }
 
 void Controller::keyReleased(QKeyEvent *event)
 {
+    // This has to work during a zoom as well, otherwise we'd get stuck in the
+    // Move tool when Space is released right after zooming.
+    if (event->key() == Qt::Key_Space && !event->isAutoRepeat() && m_spacePanActive) {
+        m_spacePanActive = false;
+        renderZoom(); // changing the tool redraws the canvas
+        m_context->uiContext()->toolBar()->changeTool(m_spacePanPreviousTool);
+        return;
+    }
+
     if (m_zoomInProgress) {
         return;
     }
@@ -260,12 +303,6 @@ void Controller::keyReleased(QKeyEvent *event)
     contextEvent->setKey(event->key());
     contextEvent->setModifiers(event->modifiers());
     contextEvent->setText(event->text());
-
-    if (event->key() == Qt::Key_Space && !event->isAutoRepeat() && m_spacePanActive) {
-        m_spacePanActive = false;
-        toolBar->changeTool(m_spacePanPreviousTool);
-        return;
-    }
 
     toolBar->curTool().keyReleased(m_context);
 }

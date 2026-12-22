@@ -48,6 +48,7 @@ inline constexpr qreal zoomOutLimit{0.1}; // 10%
 inline constexpr qreal zoomInLimit{30}; // 100% * 30 = 3000% zoom
 inline constexpr qreal zoomMultiplier{1.1}; // it's standard practice to multiply/divide by 1.1 when zooming
 inline constexpr int zoomRenderWaitTime{250}; // milliseconds
+inline constexpr qreal zoomDragPixelsPerStep{15}; // distance to drag for one zoom step
 
 inline constexpr int pageSwitcherWidth{100}; // in px
 inline constexpr int pagesPopupWidth{250}; // in px

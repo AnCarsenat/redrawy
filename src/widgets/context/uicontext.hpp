@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "libdrawywidgets_private_export.h"
 #include <QObject>
 class ToolBar;
 class PropertyBar;
@@ -21,7 +22,7 @@ class PluginFormManager;
 class TextItem;
 class CustomElementsManager;
 
-class UIContext : public QObject
+class LIBDRAWYWIDGETS_TESTS_EXPORT UIContext : public QObject
 {
     Q_OBJECT
 public:

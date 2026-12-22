@@ -74,4 +74,9 @@ private:
     Tool::Type m_stashedTool{Tool::Type::Eraser};
 
     bool m_zoomInProgress{false};
+
+    // zooming by dragging while Ctrl+Space is held
+    bool m_zoomDragActive{false};
+    QPoint m_zoomDragAnchor{};
+    qreal m_zoomDragLastY{0.0};
 };

@@ -5,6 +5,7 @@
 #pragma once
 
 #include "frame.hpp"
+#include "libdrawywidgets_private_export.h"
 #include <memory>
 #include <unordered_map>
 
@@ -14,7 +15,7 @@ class QHBoxLayout;
 class QShowEvent;
 class CustomTool;
 
-class ToolBar : public Frame
+class LIBDRAWYWIDGETS_TESTS_EXPORT ToolBar : public Frame
 {
     Q_OBJECT
 public:
