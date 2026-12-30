@@ -33,6 +33,7 @@ public:
         ExportAsImage,
         ExportSelectedElementsAsImage,
         SwitchToSelectionTool,
+        SwitchToLassoTool,
         SwitchToFreeformTool,
         SwitchToRectangleTool,
         SwitchToEllipseTool,

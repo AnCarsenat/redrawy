@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "selectiontooltest.hpp"
+#include "tools/selectiontool/lassotool.hpp"
 #include "tools/selectiontool/selectiontool.hpp"
 #include <QTest>
 QTEST_GUILESS_MAIN(SelectionToolTest)
@@ -18,6 +19,15 @@ void SelectionToolTest::shouldHaveDefaultValues()
     const SelectionTool t(nullptr);
     QCOMPARE(t.icon(), u"edit-select"_s);
     QCOMPARE(t.type(), Tool::Type::Selection);
+
+    QCOMPARE(t.allProperties().count(), 0);
+}
+
+void SelectionToolTest::lassoShouldHaveDefaultValues()
+{
+    const LassoTool t(nullptr);
+    QCOMPARE(t.icon(), u"edit-select-lasso"_s);
+    QCOMPARE(t.type(), Tool::Type::Lasso);
 
     QCOMPARE(t.allProperties().count(), 0);
 }

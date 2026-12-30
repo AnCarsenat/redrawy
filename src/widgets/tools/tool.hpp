@@ -46,6 +46,7 @@ public:
         Text,
         Diamond,
         Image,
+        Lasso,
         Custom,
     };
 

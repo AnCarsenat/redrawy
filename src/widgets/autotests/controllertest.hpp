@@ -52,6 +52,9 @@ private Q_SLOTS:
     void shouldNotChangeToolInTheMiddleOfAStroke();
     void shouldStopErasingWhenPenLeaves();
     void shouldOnlyIgnoreContextMenuOfPenWhenErasing();
+    void shouldSwitchBetweenSelectionAndLasso();
+    void shouldSelectItemsInsideLasso();
+    void shouldDiscardLassoWhenToolChanges();
 
 private:
     struct Fixture;
@@ -63,6 +66,7 @@ private:
     void space(QEvent::Type type, Qt::KeyboardModifiers modifiers);
     void pen(QEvent::Type type, Qt::MouseButton button, Qt::MouseButtons buttons);
     [[nodiscard]] bool opensContextMenu(const QPointingDevice *device);
+    void drag(const QList<QPointF> &points, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
     [[nodiscard]] Tool::Type currentTool() const;
     [[nodiscard]] Canvas *canvas() const;
     // where a position in the canvas widget is in the world

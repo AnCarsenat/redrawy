@@ -9,6 +9,7 @@
 #include "components/toolbar.hpp"
 #include "context/applicationcontext.hpp"
 #include "context/renderingcontext.hpp"
+#include "context/selectioncontext.hpp"
 #include "context/spatialcontext.hpp"
 #include "context/uicontext.hpp"
 #include "controller/controller.hpp"
@@ -555,6 +556,92 @@ void ControllerTest::shouldOnlyIgnoreContextMenuOfPenWhenErasing()
     QVERIFY(opensContextMenu(&penDevice()));
     pen(QEvent::TabletPress, Qt::RightButton, Qt::RightButton);
     QCOMPARE(currentTool(), Tool::Type::Freeform);
+}
+
+void ControllerTest::drag(const QList<QPointF> &points, const Qt::KeyboardModifiers modifiers)
+{
+    QTest::qWait(Common::doubleClickInterval * 2); // don't continue the click of another test
+    mouse(QEvent::MouseButtonPress, points.first(), modifiers);
+    for (const QPointF &point : points) {
+        mouse(QEvent::MouseMove, point, modifiers);
+        QTest::qWait(20);
+    }
+    mouse(QEvent::MouseButtonRelease, points.last(), modifiers);
+}
+
+void ControllerTest::shouldSwitchBetweenSelectionAndLasso()
+{
+    auto *actions{m_fixture->context.uiContext()->actionManager()};
+    auto *select{actions->action(ActionManager::Action::SwitchToSelectionTool)};
+    auto *lasso{actions->action(ActionManager::Action::SwitchToLassoTool)};
+    QCOMPARE(lasso->shortcut(), QKeySequence(Qt::SHIFT | Qt::Key_S));
+    QVERIFY(!select->autoRepeat());
+
+    select->trigger();
+    QCOMPARE(currentTool(), Tool::Type::Selection);
+    select->trigger();
+    QCOMPARE(currentTool(), Tool::Type::Lasso);
+    select->trigger();
+    QCOMPARE(currentTool(), Tool::Type::Selection);
+
+    lasso->trigger();
+    QCOMPARE(currentTool(), Tool::Type::Lasso);
+    lasso->trigger();
+    QCOMPARE(currentTool(), Tool::Type::Lasso);
+}
+
+void ControllerTest::shouldSelectItemsInsideLasso()
+{
+    m_fixture->context.reset();
+    auto *toolBar{m_fixture->context.uiContext()->toolBar()};
+    const auto &selected{m_fixture->context.selectionContext()->selectedItems()};
+    auto *actions{m_fixture->context.uiContext()->actionManager()};
+
+    // two strokes inside of an L shape, and one in its corner
+    toolBar->changeTool(Tool::Type::Freeform);
+    drag({{60, 100}, {80, 140}});
+    drag({{250, 340}, {300, 350}});
+    drag({{250, 100}, {300, 140}});
+    QCOMPARE(m_fixture->context.spatialContext()->quadtree().getAllItems().size(), 3);
+
+    const QList<QPointF> lShape{{30, 60}, {120, 60}, {120, 300}, {350, 300}, {350, 400}, {30, 400}, {30, 70}};
+    toolBar->changeTool(Tool::Type::Lasso);
+    drag(lShape);
+    QCOMPARE(selected.size(), 2U);
+
+    // both selection tools share the selection
+    actions->action(ActionManager::Action::SwitchToSelectionTool)->trigger();
+    QCOMPARE(selected.size(), 2U);
+    toolBar->changeTool(Tool::Type::Lasso);
+    QCOMPARE(selected.size(), 2U);
+
+    // only touching an item is not enough, and starting outside deselects
+    drag({{500, 60}, {290, 60}, {290, 200}, {500, 200}});
+    QCOMPARE(selected.size(), 0U);
+
+    // a click selects the item below, shift adds to the selection
+    drag({{70, 120}});
+    QCOMPARE(selected.size(), 1U);
+    drag({{230, 80}, {330, 80}, {330, 170}, {230, 170}}, Qt::ShiftModifier);
+    QCOMPARE(selected.size(), 2U);
+}
+
+void ControllerTest::shouldDiscardLassoWhenToolChanges()
+{
+    m_fixture->context.reset();
+    auto *toolBar{m_fixture->context.uiContext()->toolBar()};
+    const auto &selected{m_fixture->context.selectionContext()->selectedItems()};
+
+    toolBar->changeTool(Tool::Type::Freeform);
+    drag({{60, 100}, {80, 140}});
+    toolBar->changeTool(Tool::Type::Lasso);
+    mouse(QEvent::MouseButtonPress, {30, 60}, Qt::NoModifier);
+    for (const QPointF &point : QList<QPointF>{{120, 60}, {120, 200}, {30, 200}}) {
+        mouse(QEvent::MouseMove, point, Qt::NoModifier);
+    }
+    toolBar->changeTool(Tool::Type::Freeform);
+    QCOMPARE(selected.size(), 0U);
+    mouse(QEvent::MouseButtonRelease, {30, 200}, Qt::NoModifier);
 }
 
 #include "moc_controllertest.cpp"

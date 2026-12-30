@@ -117,10 +117,20 @@ ActionManager::ActionManager(KActionCollection *actionCollection, ApplicationCon
                      {QKeySequence(QKeyCombination(Qt::Key_P)), QKeySequence(QKeyCombination(Qt::Key_B))},
                      Tool::Type::Freeform);
     createToolAction(Action::SwitchToEraserTool, i18nc("@action", "Eraser Tool"), {QKeySequence(QKeyCombination(Qt::Key_E))}, Tool::Type::Eraser);
-    createToolAction(Action::SwitchToSelectionTool,
-                     i18nc("@action", "Selection Tool"),
-                     {QKeySequence(QKeyCombination(Qt::Key_S)), QKeySequence(QKeyCombination(Qt::Key_V))},
-                     Tool::Type::Selection);
+    // pressing the shortcut again switches between the selection tool and the lasso
+    createAction(Action::SwitchToSelectionTool,
+                 i18nc("@action", "Selection Tool"),
+                 {QKeySequence(QKeyCombination(Qt::Key_S)), QKeySequence(QKeyCombination(Qt::Key_V))},
+                 this,
+                 [this]() -> void {
+                     const bool isSelecting{m_context->uiContext()->toolBar()->curTool().type() == Tool::Type::Selection};
+                     switchToTool(isSelecting ? Tool::Type::Lasso : Tool::Type::Selection);
+                 })
+        ->setAutoRepeat(false);
+    createToolAction(Action::SwitchToLassoTool,
+                     i18nc("@action", "Lasso Selection Tool"),
+                     {QKeySequence(QKeyCombination(Qt::SHIFT, Qt::Key_S))},
+                     Tool::Type::Lasso);
     createToolAction(Action::SwitchToRectangleTool, i18nc("@action", "Rectangle Tool"), {QKeySequence(QKeyCombination(Qt::Key_R))}, Tool::Type::Rectangle);
     createToolAction(Action::SwitchToEllipseTool, i18nc("@action", "Ellipse Tool"), {QKeySequence(QKeyCombination(Qt::Key_O))}, Tool::Type::Ellipse);
     createToolAction(Action::SwitchToLineTool, i18nc("@action", "Line Tool"), {QKeySequence(QKeyCombination(Qt::Key_L))}, Tool::Type::Line);
@@ -274,6 +284,8 @@ QString ActionManager::actionName(Action type) const
         return u"export_selected_elements_as_image"_s;
     case Action::SwitchToSelectionTool:
         return u"switch_to_selection_tool"_s;
+    case Action::SwitchToLassoTool:
+        return u"switch_to_lasso_tool"_s;
     case Action::SwitchToFreeformTool:
         return u"switch_to_freeform_tool"_s;
     case Action::SwitchToRectangleTool:

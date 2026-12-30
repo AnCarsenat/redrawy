@@ -148,7 +148,7 @@ void SelectionTool::mouseMoved(ApplicationContext *context)
     }
 
     auto renderingContext{context->renderingContext()};
-    renderingContext->canvas()->setCursor(Qt::ArrowCursor);
+    renderingContext->canvas()->setCursor(m_cursor);
 
     if (!m_isSelecting) {
         return;

@@ -172,6 +172,8 @@ target_sources(
         tools/rectangletool.hpp
         tools/diamondtool.cpp
         tools/diamondtool.hpp
+        tools/selectiontool/lassotool.cpp
+        tools/selectiontool/lassotool.hpp
         tools/selectiontool/selectiontool.cpp
         tools/selectiontool/selectiontool.hpp
         tools/texttool.cpp

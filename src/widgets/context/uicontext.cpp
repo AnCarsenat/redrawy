@@ -39,6 +39,7 @@
 #include "tools/linetool.hpp"
 #include "tools/movetool.hpp"
 #include "tools/rectangletool.hpp"
+#include "tools/selectiontool/lassotool.hpp"
 #include "tools/selectiontool/selectiontool.hpp"
 #include "tools/texttool.hpp"
 #include <KLocalizedString>
@@ -69,6 +70,7 @@ void UIContext::initializeUIContext()
     m_topWidgets = new TopWidgets(m_applicationContext, m_applicationContext->parentWidget());
     m_toolBar = new ToolBar(m_topWidgets);
     m_toolBar->addTool(std::make_shared<SelectionTool>(m_applicationContext), Tool::Type::Selection, i18nc("@action:button", "Selection"));
+    m_toolBar->addTool(std::make_shared<LassoTool>(m_applicationContext), Tool::Type::Lasso, i18nc("@action:button", "Lasso Selection"));
     m_toolBar->addTool(std::make_shared<FreeformTool>(m_applicationContext), Tool::Type::Freeform, i18nc("@action:button", "Free Form"));
     m_toolBar->addTool(std::make_shared<RectangleTool>(m_applicationContext), Tool::Type::Rectangle, i18nc("@action:button", "Rectangle"));
     m_toolBar->addTool(std::make_shared<DiamondTool>(m_applicationContext), Tool::Type::Diamond, i18nc("@action:button", "Diamond"));
@@ -187,7 +189,8 @@ Event *UIContext::appEvent() const
 
 void UIContext::toolChanged(Tool &tool)
 {
-    if (tool.type() != Tool::Type::Selection) {
+    // the lasso is a selection tool too
+    if (!dynamic_cast<SelectionTool *>(&tool)) {
         m_applicationContext->selectionContext()->reset();
     }
 
@@ -215,8 +218,8 @@ void UIContext::reset()
 void UIContext::showContextMenu() const
 {
     const auto menu = new QMenu(m_applicationContext->parentWidget());
-    if (toolBar()->curTool().type() == Tool::Type::Selection) {
-        const QList<std::shared_ptr<Item>> items = dynamic_cast<SelectionTool &>(toolBar()->curTool()).getItemsUnderCursor(m_applicationContext);
+    if (const auto selectionTool{dynamic_cast<SelectionTool *>(&toolBar()->curTool())}) {
+        const QList<std::shared_ptr<Item>> items = selectionTool->getItemsUnderCursor(m_applicationContext);
         if (items.size() == 1 && items.at(0)->locked()) {
             menu->addAction(actionManager()->action(ActionManager::Action::UnLockItem));
             menu->exec(QCursor::pos());

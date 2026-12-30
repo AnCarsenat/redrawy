@@ -31,16 +31,17 @@ public:
 
     [[nodiscard]] QList<std::shared_ptr<Item>> getItemsUnderCursor(ApplicationContext *context) const;
 
-private:
-    LIBDRAWYWIDGETS_NO_EXPORT void updateCurrentHandler(ApplicationContext *context);
+protected:
+    void updateCurrentHandler(ApplicationContext *context);
 
     TransformHandler *m_curHandler{};
     TransformHandler::State m_curHandlerState;
 
+    qint64 m_lastMouseMoveTime{};
+
+private:
     QPointF m_lastPos{};
     bool m_isSelecting{false};
     bool m_highlightDrawn{false};
     bool m_dragAfterSelection{false};
-
-    qint64 m_lastMouseMoveTime{};
 };

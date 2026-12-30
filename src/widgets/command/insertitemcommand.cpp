@@ -42,8 +42,8 @@ void InsertItemCommand::redo(ApplicationContext *context)
     cacheGrid.markDirty(transformer.worldToGrid(dirtyRegion).toAlignedRect());
 
     auto toolBar{context->uiContext()->toolBar()};
-    if (toolBar->curTool().type() == Tool::Type::Selection) {
-        dynamic_cast<SelectionTool &>(toolBar->curTool()).renderHighlights(context);
+    if (auto selectionTool{dynamic_cast<SelectionTool *>(&toolBar->curTool())}) {
+        selectionTool->renderHighlights(context);
     }
 }
 
@@ -64,8 +64,8 @@ void InsertItemCommand::undo(ApplicationContext *context)
     cacheGrid.markDirty(transformer.worldToGrid(dirtyRegion).toAlignedRect());
 
     auto toolBar{context->uiContext()->toolBar()};
-    if (toolBar->curTool().type() == Tool::Type::Selection) {
-        dynamic_cast<SelectionTool &>(toolBar->curTool()).renderHighlights(context);
+    if (auto selectionTool{dynamic_cast<SelectionTool *>(&toolBar->curTool())}) {
+        selectionTool->renderHighlights(context);
     }
 }
 
