@@ -41,6 +41,11 @@ public:
     // Same, but for distances
     [[nodiscard]] QPoint mapDeltaToView(const QPoint &widgetDelta) const;
 
+    // Shows the canvas scaled until it's rendered at the new zoom level. The offset is
+    // the point of the view that ends up at its origin, in device pixels.
+    void setZoomPreview(qreal factor, const QPointF &offset);
+    void resetZoomPreview();
+
     [[nodiscard]] QColor canvasBg() const;
     [[nodiscard]] QColor overlayBg() const;
     void setCanvasBg(const QColor &color);
@@ -109,6 +114,9 @@ private:
 
     qreal m_rotation{0.0};
     QPoint m_viewMargin{}; // position of the view's origin in the pixmaps
+
+    qreal m_zoomPreviewFactor{1.0};
+    QPointF m_zoomPreviewOffset{};
 
     bool m_isOverlayDirty{false};
 

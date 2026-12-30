@@ -17,6 +17,7 @@
 #include "command/commandhistory.hpp"
 #include "command/insertitemcommand.hpp"
 #include "common/constants.hpp"
+#include "common/renderitems.hpp"
 #include "components/toolbar.hpp"
 #include "context/applicationcontext.hpp"
 #include "context/coordinatetransformer.hpp"
@@ -595,28 +596,19 @@ void Controller::renderZoom()
     const qreal newZoomFactor{oldZoomFactor * relFactor};
 
     renderingContext->setZoomFactor(newZoomFactor);
-    spatialContext->setOffsetPos(m_zoomPixmapOffsetPos / oldZoomFactor + spatialContext->offsetPos());
+    spatialContext->setOffsetPos(m_zoomPreviewOffset / oldZoomFactor + spatialContext->offsetPos());
 
     renderingContext->cacheGrid().markAllDirty();
     renderingContext->itemCache().clear();
-    renderingContext->markForRender();
+    // render right away, so that the preview and the final result are never mixed up
+    Common::renderCanvas(m_context);
+    renderingContext->canvas()->resetZoomPreview();
     renderingContext->markForUpdate();
 
-    connect(
-        renderingContext,
-        &RenderingContext::canvasRendered,
-        this,
-        [this]() -> void {
-            // don't end a newer zoom that started before this one was rendered
-            if (m_zoomPixmap.isNull()) {
-                m_zoomInProgress = false;
-            }
-        },
-        Qt::SingleShotConnection);
-
     m_zoomDelta = 0;
-    m_zoomPixmap = QPixmap{};
-    m_zoomPixmapOffsetPos = QPointF{0, 0};
+    m_zoomInProgress = false;
+    m_zoomTimer->stop();
+    m_zoomPreviewOffset = QPointF{0, 0};
 }
 
 void Controller::zoomAt(const QPoint &pos, const qreal steps)
@@ -643,25 +635,15 @@ void Controller::zoomAt(const QPoint &pos, const qreal steps)
         return;
     }
 
-    if (m_zoomPixmap.isNull()) {
-        m_zoomPixmap = canvas->canvasPixmap();
-        m_zoomPixmapOrigin = canvas->viewRect().topLeft();
-    }
-
     m_zoomDelta = std::log(newZoomFactor) / std::log(Common::zoomMultiplier);
-    const QPointF cursor{QPointF{contextEvent->pos()} / oldZoomFactor + m_zoomPixmapOffsetPos}; // converting to pixmap coordinates
+    const QPointF cursor{QPointF{contextEvent->pos()} / oldZoomFactor + m_zoomPreviewOffset}; // converting to coordinates of the rendered canvas
 
     // calculate new offset position based on cursor position
-    m_zoomPixmapOffsetPos.setX(cursor.x() - (cursor.x() - m_zoomPixmapOffsetPos.x()) * oldZoomFactor / newZoomFactor);
-    m_zoomPixmapOffsetPos.setY(cursor.y() - (cursor.y() - m_zoomPixmapOffsetPos.y()) * oldZoomFactor / newZoomFactor);
+    m_zoomPreviewOffset.setX(cursor.x() - (cursor.x() - m_zoomPreviewOffset.x()) * oldZoomFactor / newZoomFactor);
+    m_zoomPreviewOffset.setY(cursor.y() - (cursor.y() - m_zoomPreviewOffset.y()) * oldZoomFactor / newZoomFactor);
 
-    canvas->setCanvasBg(canvas->canvasBg());
-    canvas->paintCanvas([&](QPainter &painter) -> void {
-        painter.scale(newZoomFactor, newZoomFactor);
-        painter.drawPixmap(m_zoomPixmapOrigin - m_zoomPixmapOffsetPos, m_zoomPixmap);
-    });
-
-    m_context->renderingContext()->markForUpdate();
+    // only the transform changes here, so many zoom events in one frame are cheap
+    canvas->setZoomPreview(newZoomFactor, m_zoomPreviewOffset);
 
     m_zoomInProgress = true;
     m_zoomTimer->start(Common::zoomRenderWaitTime);

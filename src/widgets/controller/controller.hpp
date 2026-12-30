@@ -7,7 +7,6 @@
 #include "libdrawywidgets_private_export.h"
 #include <QList>
 #include <QObject>
-#include <QPixmap>
 #include <QPointF>
 #include <memory>
 
@@ -65,9 +64,7 @@ private:
     int m_clickCount{}; // for double/triple clicks
 
     QTimer *const m_zoomTimer;
-    QPixmap m_zoomPixmap{};
-    QPointF m_zoomPixmapOffsetPos{};
-    QPoint m_zoomPixmapOrigin{}; // position of the pixmap in the view
+    QPointF m_zoomPreviewOffset{};
     qreal m_zoomDelta{0.0};
 
     QList<std::shared_ptr<Item>> m_droppedItems;

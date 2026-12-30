@@ -169,9 +169,22 @@ QPoint Canvas::mapDeltaToView(const QPoint &widgetDelta) const
     return QTransform{}.rotate(-m_rotation).map(QPointF{widgetDelta}).toPoint();
 }
 
+void Canvas::setZoomPreview(const qreal factor, const QPointF &offset)
+{
+    m_zoomPreviewFactor = factor;
+    m_zoomPreviewOffset = offset;
+    update();
+}
+
+void Canvas::resetZoomPreview()
+{
+    setZoomPreview(1.0, {});
+}
+
 // PROTECTED
 void Canvas::paintEvent([[maybe_unused]] QPaintEvent *event)
 {
+    const bool isPreview{m_zoomPreviewFactor != 1.0 || !m_zoomPreviewOffset.isNull()};
     QPainter painter{this};
 
     if (m_rotation != 0.0) {
@@ -185,9 +198,21 @@ void Canvas::paintEvent([[maybe_unused]] QPaintEvent *event)
         if (m_rotation == 0.0) {
             painter.setClipRegion(m_canvas->rect());
         }
-        painter.drawPixmap(-m_viewMargin, *m_canvas);
+
+        if (!isPreview) {
+            painter.drawPixmap(-m_viewMargin, *m_canvas);
+        } else {
+            painter.save();
+            painter.fillRect(viewRect(), canvasBg());
+            // the preview is only visible for a moment, being fast is more important
+            painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
+            painter.scale(m_zoomPreviewFactor, m_zoomPreviewFactor);
+            painter.drawPixmap(-m_viewMargin - m_zoomPreviewOffset, *m_canvas);
+            painter.restore();
+        }
     }
-    if (m_overlay) {
+    // the overlay is empty while zooming
+    if (m_overlay && !isPreview) {
         painter.drawPixmap(-m_viewMargin, *m_overlay);
     }
 }
